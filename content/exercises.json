@@ -1,0 +1,730 @@
+{
+  "exercises": [
+    {
+      "id": "ex-s1-1",
+      "stage": "stage1",
+      "title": "From source to machine code",
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": "Which tool translates C++ source code into machine code before the program runs?",
+      "options": [
+        "A text editor",
+        "A compiler",
+        "An interpreter built into the OS",
+        "A database engine"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "Think about what happens when you build a program, before you run it."
+      ],
+      "explanation": "A compiler translates C++ source into object code; the linker then combines object files into an executable. Nothing interprets the program at runtime."
+    },
+    {
+      "id": "ex-s1-2",
+      "stage": "stage1",
+      "title": "Integer division and remainder",
+      "type": "predict",
+      "difficulty": "easy",
+      "prompt": "What does this program print?",
+      "options": [
+        "3 2",
+        "3.4 2",
+        "4 1",
+        "3 4"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Both operands are int, so the division cannot produce a fraction.",
+        "% is the remainder after the integer division."
+      ],
+      "explanation": "17 / 5 is 3 in integer arithmetic (the fractional part is discarded) and 17 % 5 is 2, so the output is '3 2'.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int x = 17;\n    int y = 5;\n    std::cout << x / y << ' ' << x % y;\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s1-3",
+      "stage": "stage1",
+      "title": "Spot the condition bug",
+      "type": "bug",
+      "difficulty": "easy",
+      "prompt": "A programmer wants to print 'Access granted' only when secret equals 10. What is wrong with this code?",
+      "options": [
+        "Nothing is wrong: it prints Access denied",
+        "The condition uses assignment (=) instead of comparison (==), so it always prints Access granted",
+        "secret must be declared const before it can be compared",
+        "std::cout cannot be used inside an if statement"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "Look closely at the single equals sign inside the if condition.",
+        "An assignment expression evaluates to the value that was assigned."
+      ],
+      "explanation": "secret = 10 assigns 10 to secret and evaluates to 10, which is truthy, so the if branch always runs. Use secret == 10 for a comparison.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int secret = 7;\n    if (secret = 10)\n        std::cout << \"Access granted\\n\";\n    else\n        std::cout << \"Access denied\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s1-4",
+      "stage": "stage1",
+      "title": "Sum of two integers",
+      "type": "code",
+      "difficulty": "easy",
+      "prompt": "Read two integers from standard input and print their sum followed by a newline.",
+      "starter": "#include <iostream>\n\nint main()\n{\n    int a = 0;\n    int b = 0;\n    std::cin >> a >> b;\n\n    // TODO: print the sum of a and b followed by a newline\n\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Positive numbers",
+          "input": "3 4\n",
+          "expected": "7\n",
+          "visible": true
+        },
+        {
+          "name": "Large and small",
+          "input": "1000000 2345\n",
+          "expected": "1002345\n",
+          "visible": true
+        },
+        {
+          "name": "Negative and positive",
+          "input": "10 -2\n",
+          "expected": "8\n",
+          "visible": false
+        },
+        {
+          "name": "Cancel to zero",
+          "input": "-5 5\n",
+          "expected": "0\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "You already have both values in a and b.",
+        "Use std::cout << a + b << '\\n';"
+      ],
+      "solution": "#include <iostream>\n\nint main()\n{\n    int a = 0;\n    int b = 0;\n    std::cin >> a >> b;\n\n    std::cout << a + b << '\\n';\n    return 0;\n}",
+      "explanation": "std::cin reads both numbers; std::cout prints the result of the built-in addition operator."
+    },
+    {
+      "id": "ex-s2-1",
+      "stage": "stage2",
+      "title": "Vector properties",
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": "Which statement about std::vector is true?",
+      "options": [
+        "Its number of elements is fixed at compile time",
+        "It manages its own storage and can grow at runtime",
+        "It cannot store user-defined class types",
+        "It automatically keeps its elements sorted"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "Compare std::vector with a raw array.",
+        "push_back is a hint."
+      ],
+      "explanation": "std::vector owns a dynamically allocated buffer, tracks its size and grows automatically when needed, unlike a raw array whose size is fixed."
+    },
+    {
+      "id": "ex-s2-2",
+      "stage": "stage2",
+      "title": "Pass by value",
+      "type": "predict",
+      "difficulty": "medium",
+      "prompt": "What does this program print?",
+      "options": [
+        "1 2",
+        "2 1",
+        "1 1",
+        "2 2"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Parameters a and b are copies of x and y.",
+        "Changing a copy does not change the caller's variable."
+      ],
+      "explanation": "Passing by value copies the arguments into a and b, so the swap happens only on the copies and x and y stay 1 and 2. Use references (int&) to let a function modify the caller's variables.",
+      "code": "#include <iostream>\n\nvoid swapValues(int a, int b)\n{\n    int temporary = a;\n    a = b;\n    b = temporary;\n}\n\nint main()\n{\n    int x = 1;\n    int y = 2;\n    swapValues(x, y);\n    std::cout << x << ' ' << y;\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s2-3",
+      "stage": "stage2",
+      "title": "Loop bound bug",
+      "type": "bug",
+      "difficulty": "medium",
+      "prompt": "This function should return the sum of all elements in values. What is the bug?",
+      "options": [
+        "The loop condition should be i < values.size(); <= reads one element past the end",
+        "total must be declared as a double",
+        "values should be passed by value instead of by reference",
+        "The function must take the vector by pointer"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Valid indices of a vector of size N are 0 through N-1.",
+        "When i equals values.size() the loop body still runs with <=."
+      ],
+      "explanation": "With i <= values.size() the last iteration accesses values[values.size()], which is out of bounds and undefined behavior. The loop should use i < values.size().",
+      "code": "#include <vector>\n\nint sumAll(const std::vector<int>& values)\n{\n    int total = 0;\n    for (std::size_t i = 0; i <= values.size(); ++i)\n        total += values[i];\n    return total;\n}"
+    },
+    {
+      "id": "ex-s2-4",
+      "stage": "stage2",
+      "title": "Sum from 1 to n",
+      "type": "code",
+      "difficulty": "easy",
+      "prompt": "Implement sumTo(n) so that it returns 1 + 2 + ... + n. For n = 0 it should return 0. Read n from input and print the result on its own line.",
+      "starter": "#include <iostream>\n\nint sumTo(int n)\n{\n    // TODO: return the sum of all integers from 1 through n\n    (void)n;\n    return 0;\n}\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::cout << sumTo(n) << '\\n';\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Five",
+          "input": "5\n",
+          "expected": "15\n",
+          "visible": true
+        },
+        {
+          "name": "One",
+          "input": "1\n",
+          "expected": "1\n",
+          "visible": true
+        },
+        {
+          "name": "Zero",
+          "input": "0\n",
+          "expected": "0\n",
+          "visible": false
+        },
+        {
+          "name": "One hundred",
+          "input": "100\n",
+          "expected": "5050\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "Use a loop with an accumulator, or the closed formula n * (n + 1) / 2.",
+        "A for (int i = 1; i <= n; ++i) loop works for n = 0 too because the body never runs."
+      ],
+      "solution": "#include <iostream>\n\nint sumTo(int n)\n{\n    int total = 0;\n    for (int i = 1; i <= n; ++i)\n        total += i;\n    return total;\n}\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::cout << sumTo(n) << '\\n';\n    return 0;\n}\n",
+      "explanation": "The loop adds each integer from 1 to n to an accumulator. Both the loop and the closed formula n * (n + 1) / 2 are valid."
+    },
+    {
+      "id": "ex-s3-1",
+      "stage": "stage3",
+      "title": "Dangling pointers",
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": "What is a dangling pointer?",
+      "options": [
+        "A pointer that has been set to nullptr",
+        "A pointer whose target object has been destroyed or freed",
+        "A pointer that points to a const object",
+        "A pointer stored in heap memory"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "Think about a pointer that still holds an old address.",
+        "Dangling means it looks valid but its target is gone."
+      ],
+      "explanation": "A dangling pointer still stores the address of an object whose lifetime ended (for example after delete or when a local variable went out of scope). Using it is undefined behavior."
+    },
+    {
+      "id": "ex-s3-2",
+      "stage": "stage3",
+      "title": "Pointer arithmetic",
+      "type": "predict",
+      "difficulty": "medium",
+      "prompt": "What does this program print?",
+      "options": [
+        "30 3",
+        "20 3",
+        "30 4",
+        "40 3"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "p points to data[0].",
+        "p + 2 points to data[2]; subtracting two pointers gives a count of elements."
+      ],
+      "explanation": "*(p + 2) is data[2], which is 30. p + 3 points to data[3]; subtracting data (pointer to element 0) gives the distance 3, so the output is '30 3'.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int data[4] = {10, 20, 30, 40};\n    int* p = data;\n    std::cout << *(p + 2) << ' ' << (p + 3 - data);\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s3-3",
+      "stage": "stage3",
+      "title": "Returning a local address",
+      "type": "bug",
+      "difficulty": "medium",
+      "prompt": "What is wrong with this function?",
+      "options": [
+        "Nothing is wrong; local stays alive after the function returns",
+        "It returns the address of a local variable whose lifetime ends when the function returns",
+        "The function should return int instead of int*",
+        "local must be declared static const"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "Automatic local variables live only until the end of their block.",
+        "The pointer would be dangling immediately after the return."
+      ],
+      "explanation": "local lives on the stack frame of makeValue and is destroyed when the function returns, so the returned pointer is dangling. Return by value, allocate with new (and manage ownership), or use a static/thread_local variable if a stable address is truly needed.",
+      "code": "int* makeValue()\n{\n    int local = 42;\n    return &local;\n}"
+    },
+    {
+      "id": "ex-s3-4",
+      "stage": "stage3",
+      "title": "Reverse an array with pointers",
+      "type": "code",
+      "difficulty": "medium",
+      "prompt": "Implement reverse(begin, end) using only pointers so that it reverses the elements in the half-open range [begin, end). The program reads n, then n integers, reverses them and prints them separated by single spaces.",
+      "starter": "#include <iostream>\n#include <vector>\n\nvoid reverse(int* begin, int* end)\n{\n    // TODO: reverse the elements in [begin, end) using pointer operations\n    (void)begin;\n    (void)end;\n}\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::vector<int> data(n > 0 ? n : 0);\n    for (int i = 0; i < n; ++i)\n        std::cin >> data[i];\n\n    reverse(data.data(), data.data() + data.size());\n\n    for (int i = 0; i < n; ++i)\n        std::cout << data[i] << (i + 1 < n ? ' ' : '\\n');\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Five elements",
+          "input": "5\n1 2 3 4 5\n",
+          "expected": "5 4 3 2 1\n",
+          "visible": true
+        },
+        {
+          "name": "Four elements",
+          "input": "4\n10 20 30 40\n",
+          "expected": "40 30 20 10\n",
+          "visible": true
+        },
+        {
+          "name": "Single element",
+          "input": "1\n7\n",
+          "expected": "7\n",
+          "visible": false
+        },
+        {
+          "name": "Six elements",
+          "input": "6\n1 2 3 4 5 6\n",
+          "expected": "6 5 4 3 2 1\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "Swap *begin with *(end - 1), then move begin forward and end backward.",
+        "Stop when begin and end meet or cross; test with a while loop that first decrements end."
+      ],
+      "solution": "#include <iostream>\n#include <vector>\n\nvoid reverse(int* begin, int* end)\n{\n    while (begin < end) {\n        --end;\n        if (begin >= end)\n            break;\n        int temporary = *begin;\n        *begin = *end;\n        *end = temporary;\n        ++begin;\n    }\n}\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::vector<int> data(n > 0 ? n : 0);\n    for (int i = 0; i < n; ++i)\n        std::cin >> data[i];\n\n    reverse(data.data(), data.data() + data.size());\n\n    for (int i = 0; i < n; ++i)\n        std::cout << data[i] << (i + 1 < n ? ' ' : '\\n');\n    return 0;\n}\n",
+      "explanation": "Two pointers walk inward from both ends, swapping elements until they meet. The half-open range [begin, end) means end points one past the last element, so you decrement it before dereferencing."
+    },
+    {
+      "id": "ex-s4-1",
+      "stage": "stage4",
+      "title": "Destructor timing",
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": "When is the destructor of a local (automatic) object called?",
+      "options": [
+        "Never, unless you call it explicitly",
+        "Automatically when the object goes out of scope, in reverse order of construction",
+        "Only if the object was allocated with new",
+        "Just before its constructor runs"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "Think about RAII and stack unwinding.",
+        "Locals are destroyed when execution leaves their block."
+      ],
+      "explanation": "Local objects are destroyed automatically at the end of their scope (normally, by return, or during stack unwinding after an exception), in the reverse order of construction."
+    },
+    {
+      "id": "ex-s4-2",
+      "stage": "stage4",
+      "title": "Construction and destruction order",
+      "type": "predict",
+      "difficulty": "medium",
+      "prompt": "What does this program print? (Lines are separated with \\n.)",
+      "options": [
+        "build A\nbuild B\nbody\ndestroy B\ndestroy A",
+        "build A\nbuild B\nbody\ndestroy A\ndestroy B",
+        "build A\nbuild B\ndestroy A\ndestroy B\nbody",
+        "body\nbuild A\nbuild B\ndestroy A\ndestroy B"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Objects are constructed in declaration order.",
+        "Objects in the same scope are destroyed in the opposite order of construction."
+      ],
+      "explanation": "a is constructed first, then b; 'body' prints while both are alive; at the end of main, b is destroyed first and a second because destruction is the reverse of construction.",
+      "code": "#include <iostream>\n\nstruct Probe {\n    char id;\n    explicit Probe(char c) : id(c) { std::cout << \"build \" << id << '\\n'; }\n    ~Probe() { std::cout << \"destroy \" << id << '\\n'; }\n};\n\nint main()\n{\n    Probe a('A');\n    Probe b('B');\n    std::cout << \"body\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s4-3",
+      "stage": "stage4",
+      "title": "Deleting through a base pointer",
+      "type": "bug",
+      "difficulty": "medium",
+      "prompt": "What is the problem with this code?",
+      "options": [
+        "Base should be copied before deleting",
+        "Base's destructor must be virtual so that deleting through Base* calls Derived's destructor",
+        "Derived must not own raw memory",
+        "delete p should be written delete[] p"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "The static type of p is Base*, but the object is a Derived.",
+        "Without virtual dispatch, delete only runs Base's destructor."
+      ],
+      "explanation": "Deleting a Derived object through a Base pointer without a virtual destructor is undefined behavior and in practice Derived's destructor never runs, leaking data. Declare ~Base() virtual (or make Base's destructor protected and non-virtual if deletion through Base is not intended).",
+      "code": "#include <iostream>\n\nstruct Base {\n    ~Base() { std::cout << \"Base destroyed\\n\"; }\n};\n\nstruct Derived : Base {\n    int* data = new int[100];\n    ~Derived() { delete[] data; std::cout << \"Derived destroyed\\n\"; }\n};\n\nint main()\n{\n    Base* p = new Derived();\n    delete p;\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s4-4",
+      "stage": "stage4",
+      "title": "Rectangle class",
+      "type": "code",
+      "difficulty": "easy",
+      "prompt": "Complete the area() member function of the Rectangle class so that the program prints the rectangle's area. The constructor and private fields are already provided.",
+      "starter": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height)\n        : width_(width), height_(height) {}\n\n    int area() const\n    {\n        // TODO: return the rectangle's area\n        return 0;\n    }\n\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    int width = 0;\n    int height = 0;\n    std::cin >> width >> height;\n    const Rectangle rect(width, height);\n    std::cout << rect.area() << '\\n';\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Four by five",
+          "input": "4 5\n",
+          "expected": "20\n",
+          "visible": true
+        },
+        {
+          "name": "Seven by three",
+          "input": "7 3\n",
+          "expected": "21\n",
+          "visible": true
+        },
+        {
+          "name": "Unit square",
+          "input": "1 1\n",
+          "expected": "1\n",
+          "visible": false
+        },
+        {
+          "name": "Ten by ten",
+          "input": "10 10\n",
+          "expected": "100\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "The fields width_ and height_ are already available inside area().",
+        "Multiplication of the two int fields produces an int."
+      ],
+      "solution": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height)\n        : width_(width), height_(height) {}\n\n    int area() const\n    {\n        return width_ * height_;\n    }\n\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    int width = 0;\n    int height = 0;\n    std::cin >> width >> height;\n    const Rectangle rect(width, height);\n    std::cout << rect.area() << '\\n';\n    return 0;\n}\n",
+      "explanation": "A const member function may read the object's fields but not modify them. Multiplying width_ by height_ returns the area."
+    },
+    {
+      "id": "ex-s5-1",
+      "stage": "stage5",
+      "title": "Iterator invalidation",
+      "type": "mcq",
+      "difficulty": "medium",
+      "prompt": "What happens to iterators that point into a std::vector when the vector grows and reallocates its storage?",
+      "options": [
+        "They remain valid and follow the elements to the new buffer",
+        "They are all invalidated because the elements moved to a new memory location",
+        "Only const_iterators are invalidated",
+        "The vector keeps the old buffer alive so iterators still work"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "Reallocation allocates a new buffer, moves the elements and frees the old one.",
+        "An iterator holds a pointer into the old buffer."
+      ],
+      "explanation": "When a vector reallocates, its elements are moved to a new buffer and the old buffer is freed, so every iterator, pointer and reference into the old storage becomes invalid."
+    },
+    {
+      "id": "ex-s5-2",
+      "stage": "stage5",
+      "title": "sort, unique and erase",
+      "type": "predict",
+      "difficulty": "medium",
+      "prompt": "What does this program print?",
+      "options": [
+        "1 2 3 5 ",
+        "5 5 3 2 1 1 ",
+        "1 1 2 3 5 5 ",
+        "1 2 3 5 5 "
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "std::sort puts the vector in ascending order first.",
+        "std::unique removes only consecutive duplicates and returns the new logical end."
+      ],
+      "explanation": "After sorting the vector is 1 1 2 3 5 5. std::unique moves the first of each run to the front, giving 1 2 3 5 followed by leftover values; erase then removes everything from the returned iterator to end(). The loop prints '1 2 3 5 '.",
+      "code": "#include <algorithm>\n#include <iostream>\n#include <vector>\n\nint main()\n{\n    std::vector<int> values{5, 1, 3, 1, 5, 2};\n    std::sort(values.begin(), values.end());\n    values.erase(std::unique(values.begin(), values.end()), values.end());\n    for (int value : values)\n        std::cout << value << ' ';\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s5-3",
+      "stage": "stage5",
+      "title": "Erasing while iterating",
+      "type": "bug",
+      "difficulty": "medium",
+      "prompt": "What is wrong with this attempt to remove all even numbers from a vector?",
+      "options": [
+        "Nothing is wrong: all even values are removed",
+        "erase() invalidates it and returns the next iterator, so the loop skips elements; use it = values.erase(it)",
+        "The modulo operator cannot be applied to iterators",
+        "Vectors cannot erase elements, only std::list can"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "After erase(it) the iterator it is no longer valid.",
+        "The loop then executes ++it on an invalid iterator."
+      ],
+      "explanation": "erase() invalidates the iterator and shifts later elements left, so incrementing it afterwards skips an element and is undefined behavior. The erase-remove idiom or it = values.erase(it) (without ++it in that iteration) fixes it.",
+      "code": "#include <vector>\n\nvoid removeEvens(std::vector<int>& values)\n{\n    for (auto it = values.begin(); it != values.end(); ++it) {\n        if (*it % 2 == 0)\n            values.erase(it);\n    }\n}"
+    },
+    {
+      "id": "ex-s5-4",
+      "stage": "stage5",
+      "title": "Sort and accumulate",
+      "type": "code",
+      "difficulty": "easy",
+      "prompt": "Read n integers into a vector, sort them in ascending order, print them on one line separated by single spaces, then print their sum on the next line. Use the STL (<algorithm>, <numeric>).",
+      "starter": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::vector<int> values(n > 0 ? n : 0);\n    for (int& value : values)\n        std::cin >> value;\n\n    // TODO: sort values, print them space-separated, then print their sum\n\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Five values",
+          "input": "5\n4 1 5 2 3\n",
+          "expected": "1 2 3 4 5\n15\n",
+          "visible": true
+        },
+        {
+          "name": "Already sorted with duplicates",
+          "input": "4\n1 1 2 9\n",
+          "expected": "1 1 2 9\n13\n",
+          "visible": true
+        },
+        {
+          "name": "Single negative value",
+          "input": "1\n-7\n",
+          "expected": "-7\n-7\n",
+          "visible": false
+        },
+        {
+          "name": "Descending input",
+          "input": "6\n90 70 50 40 30 10\n",
+          "expected": "10 30 40 50 70 90\n290\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "std::sort(values.begin(), values.end()) sorts in ascending order.",
+        "std::accumulate(values.begin(), values.end(), 0) returns the sum of the elements."
+      ],
+      "solution": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::vector<int> values(n > 0 ? n : 0);\n    for (int& value : values)\n        std::cin >> value;\n\n    std::sort(values.begin(), values.end());\n    for (std::size_t i = 0; i < values.size(); ++i)\n        std::cout << values[i] << (i + 1 < values.size() ? ' ' : '\\n');\n    std::cout << std::accumulate(values.begin(), values.end(), 0) << '\\n';\n    return 0;\n}",
+      "explanation": "std::sort orders the range in place, and std::accumulate folds the elements into a single sum starting from 0. Range-based for with int& avoids copying while reading."
+    },
+    {
+      "id": "ex-s6-1",
+      "stage": "stage6",
+      "title": "Two's complement",
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": "How is the value -1 represented in a 32-bit two's complement int?",
+      "options": [
+        "0x00000001",
+        "0x80000001",
+        "0xFFFFFFFF",
+        "0xFFFFFFFE"
+      ],
+      "answerIndex": 2,
+      "hints": [
+        "Negate by inverting all bits and adding one.",
+        "0x80000000 is the most negative value, not -1."
+      ],
+      "explanation": "-1 is all bits set: 0xFFFFFFFF. Two's complement makes addition work the same for positive and negative numbers."
+    },
+    {
+      "id": "ex-s6-2",
+      "stage": "stage6",
+      "title": "Shift and OR",
+      "type": "predict",
+      "difficulty": "easy",
+      "prompt": "What does this program print (in decimal)?",
+      "options": [
+        "21",
+        "20",
+        "11",
+        "42"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "0b1010 is 10 in decimal.",
+        "Shifting left by one multiplies by two; OR with 1 sets the lowest bit."
+      ],
+      "explanation": "0b1010 (10) shifted left by 1 becomes 0b10100 (20). OR-ing with 1 sets bit 0, giving 0b10101 = 21.",
+      "code": "#include <iostream>\n\nint main()\n{\n    unsigned int x = 0b1010u;\n    x <<= 1;\n    x |= 1u;\n    std::cout << x;\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s6-3",
+      "stage": "stage6",
+      "title": "Shifting too far",
+      "type": "bug",
+      "difficulty": "medium",
+      "prompt": "Why can this helper produce undefined behavior?",
+      "options": [
+        "The function should use || instead of |",
+        "Shifting a 32-bit int by 32 (or more) is undefined behavior; use 1u and reject bit >= 32",
+        "bit must be a floating-point number",
+        "The function should return bool instead of int"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "A 32-bit int has bit positions 0 to 31.",
+        "Shifting by the width of the type or more is undefined for both signed and unsigned integers."
+      ],
+      "explanation": "The shift count must be less than the width of the promoted left operand. bit = 32 shifts a 32-bit int by 32, which is undefined behavior; 1 << 31 is also risky for signed int. Use 1u and mask or validate the bit index (0-31), e.g. value | (1u << bit) with bit < 32u.",
+      "code": "int setBit(int value, int bit)\n{\n    return value | (1 << bit);\n}\n\nint main()\n{\n    int value = 0;\n    value = setBit(value, 31);\n    value = setBit(value, 32);\n    return value;\n}"
+    },
+    {
+      "id": "ex-s6-4",
+      "stage": "stage6",
+      "title": "Count set bits",
+      "type": "code",
+      "difficulty": "easy",
+      "prompt": "Read an unsigned integer and print how many 1 bits its binary representation contains. You may use a loop or C++23 std::popcount.",
+      "starter": "#include <iostream>\n\nint countSetBits(unsigned int value)\n{\n    int count = 0;\n    // TODO: count the 1 bits in value\n    (void)value;\n    return count;\n}\n\nint main()\n{\n    unsigned int value = 0;\n    std::cin >> value;\n    std::cout << countSetBits(value) << '\\n';\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Zero",
+          "input": "0\n",
+          "expected": "0\n",
+          "visible": true
+        },
+        {
+          "name": "Byte of ones",
+          "input": "255\n",
+          "expected": "8\n",
+          "visible": true
+        },
+        {
+          "name": "Five",
+          "input": "5\n",
+          "expected": "2\n",
+          "visible": true
+        },
+        {
+          "name": "Highest bit",
+          "input": "2147483648\n",
+          "expected": "1\n",
+          "visible": false
+        },
+        {
+          "name": "All bits set",
+          "input": "4294967295\n",
+          "expected": "32\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "Use value & 1u to test the lowest bit, then shift right: value >>= 1u.",
+        "The trick count += value & 1u; value >>= 1u; works for every value. C++23 also has std::popcount in <bit>."
+      ],
+      "solution": "#include <iostream>\n\nint countSetBits(unsigned int value)\n{\n    int count = 0;\n    while (value != 0) {\n        count += static_cast<int>(value & 1u);\n        value >>= 1u;\n    }\n    return count;\n}\n\nint main()\n{\n    unsigned int value = 0;\n    std::cin >> value;\n    std::cout << countSetBits(value) << '\\n';\n    return 0;\n}\n",
+      "explanation": "Each iteration checks the lowest bit and shifts the value right. In C++23 you can simply return std::popcount(value) from <bit>; the loop version shows what the hardware instruction does."
+    },
+    {
+      "id": "ex-s7-1",
+      "stage": "stage7",
+      "title": "Order of the boot chain",
+      "type": "mcq",
+      "difficulty": "easy",
+      "prompt": "Which sequence correctly describes a typical x86_64 boot?",
+      "options": [
+        "Kernel -> firmware -> bootloader -> init",
+        "Firmware -> bootloader -> kernel -> init",
+        "Bootloader -> firmware -> init -> kernel",
+        "Firmware -> kernel -> bootloader -> init"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "The CPU starts executing firmware code at the reset vector.",
+        "The bootloader loads the kernel, and the kernel starts init."
+      ],
+      "explanation": "Firmware runs first, loads a bootloader, which loads the kernel, which then starts the first user-space process (init)."
+    },
+    {
+      "id": "ex-s7-2",
+      "stage": "stage7",
+      "title": "Decode paging bits",
+      "type": "predict",
+      "difficulty": "medium",
+      "prompt": "With 4 KiB pages and 512 entries per table, what does this program print?",
+      "options": [
+        "1 234",
+        "0 234",
+        "1 0x234",
+        "12 34"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Bits 12-20 hold the page-table index; bits 0-11 hold the offset.",
+        "For std::hex no prefix is printed unless you ask for std::showbase."
+      ],
+      "explanation": "0x1234 >> 12 is 1, so the PT index is 1. The offset is 0x1234 & 0xFFF = 0x234. With std::hex both numbers print without a 0x prefix, giving '1 234'.",
+      "code": "#include <iostream>\n\nint main()\n{\n    unsigned long long va = 0x1234;\n    std::cout << std::hex << ((va >> 12) & 0x1FF) << ' ' << (va & 0xFFF);\n    return 0;\n}"
+    },
+    {
+      "id": "ex-s7-3",
+      "stage": "stage7",
+      "title": "Freestanding limits",
+      "type": "bug",
+      "difficulty": "medium",
+      "prompt": "A kernel is compiled with g++ -ffreestanding -fno-exceptions -nostdlib. What is wrong with this file?",
+      "options": [
+        "Nothing is wrong; kernels can use std::string freely",
+        "std::string needs the hosted standard library, heap allocation and global constructors that a minimal freestanding kernel does not have",
+        "std::string can only hold 10 characters",
+        "The file must be compiled as C instead of C++"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "std::string allocates its character buffer on the heap.",
+        "Who runs the constructor of kernel_name before your entry point?"
+      ],
+      "explanation": "std::string comes from the hosted standard library, uses dynamic allocation, and its global constructor must be invoked by C runtime startup code that does not exist in a freestanding kernel. Use a plain char array or std::string_view over a string literal instead.",
+      "code": "#include <string>\n\nstd::string kernel_name = \"tiny\";"
+    },
+    {
+      "id": "ex-s7-4",
+      "stage": "stage7",
+      "title": "First free frame in a bitmap",
+      "type": "code",
+      "difficulty": "medium",
+      "prompt": "Implement firstFreeFrame(bitmap, words, frameCount). Each bit in bitmap represents one physical frame: 1 means used, 0 means free. Scan from the lowest bit to the highest and return the index of the first zero bit whose index is less than frameCount. If no such frame exists, return frameCount.",
+      "starter": "#include <iostream>\n\nlong long firstFreeFrame(const unsigned long long *bitmap, int words, long long frameCount)\n{\n    // TODO: scan words from low to high and return the index of the first\n    // zero bit below frameCount, or frameCount if every frame is used.\n    (void)bitmap;\n    (void)words;\n    return frameCount;\n}\n\nint main()\n{\n    int words = 0;\n    std::cin >> words;\n    unsigned long long *bitmap = new unsigned long long[words > 0 ? words : 1]{};\n    for (int i = 0; i < words; ++i)\n        std::cin >> bitmap[i];\n    long long frameCount = 0;\n    std::cin >> frameCount;\n\n    std::cout << firstFreeFrame(bitmap, words, frameCount) << '\\n';\n    delete[] bitmap;\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Empty bitmap",
+          "input": "1\n0\n64\n",
+          "expected": "0\n",
+          "visible": true
+        },
+        {
+          "name": "First three frames busy",
+          "input": "1\n7\n64\n",
+          "expected": "3\n",
+          "visible": true
+        },
+        {
+          "name": "Skips a full word",
+          "input": "2\n18446744073709551615\n3\n70\n",
+          "expected": "66\n",
+          "visible": false
+        },
+        {
+          "name": "All frames in range busy",
+          "input": "1\n18446744073709551615\n64\n",
+          "expected": "64\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "Check each word from index 0 upward; a word equal to ~0ULL (all ones) has no free bit.",
+        "For a candidate bit, frame = word * 64 + bit. Return frame if frame < frameCount and (bitmap[word] & (1ULL << bit)) == 0."
+      ],
+      "solution": "#include <iostream>\n\nlong long firstFreeFrame(const unsigned long long *bitmap, int words, long long frameCount)\n{\n    for (int word = 0; word < words; ++word) {\n        if (bitmap[word] == ~0ULL)\n            continue;\n        for (int bit = 0; bit < 64; ++bit) {\n            const long long frame = static_cast<long long>(word) * 64 + bit;\n            if (frame >= frameCount)\n                return frameCount;\n            if ((bitmap[word] & (1ULL << bit)) == 0)\n                return frame;\n        }\n    }\n    return frameCount;\n}\n\nint main()\n{\n    int words = 0;\n    std::cin >> words;\n    unsigned long long *bitmap = new unsigned long long[words > 0 ? words : 1]{};\n    for (int i = 0; i < words; ++i)\n        std::cin >> bitmap[i];\n    long long frameCount = 0;\n    std::cin >> frameCount;\n\n    std::cout << firstFreeFrame(bitmap, words, frameCount) << '\\n';\n    delete[] bitmap;\n    return 0;\n}\n",
+      "explanation": "The outer loop skips fully used words, and the inner loop tests each bit with a mask. frameCount bounds the search, so frames beyond the end of RAM are never returned."
+    }
+  ]
+}

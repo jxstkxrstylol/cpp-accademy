@@ -1,0 +1,712 @@
+{
+  "id": "stage7",
+  "number": 7,
+  "title": "Operating System Preparation",
+  "icon": "kernel",
+  "color": "#2DD4BF",
+  "subtitle": "From boot firmware to your first kernel",
+  "description": "Bridge the gap between modern C++ and operating-system development. Follow the boot process, learn x86_64 paging, freestanding C++, linker scripts, interrupts, physical memory management and hardware interfaces before you attempt a kernel of your own.",
+  "lessons": [
+    {
+      "id": "s7-l1",
+      "title": "The Boot Process",
+      "minutes": 15,
+      "summary": "Follow a computer from the moment power reaches the CPU until user-space programs start, and see where your future kernel fits in.",
+      "objectives": [
+        "Describe the chain of software stages that runs from power-on to a usable system.",
+        "Explain what firmware and bootloaders are responsible for handing to a kernel.",
+        "Identify which stages you will build yourself in a hobby operating system."
+      ],
+      "sections": [
+        {
+          "title": "From power button to user space",
+          "body": "<p>When you press the power button, the CPU does not know what an operating system is. It starts executing instructions from a fixed <b>reset vector</b> that the firmware maps into memory. The machine then climbs a ladder of increasingly capable software: <b>firmware</b> (BIOS or UEFI), a <b>bootloader</b>, the <b>kernel</b>, and finally <b>user-space init</b>.</p><p>Each stage exists because the previous one is too small or too simple to do the next stage's job. Firmware knows how to talk to basic hardware, the bootloader knows how to read a disk and load an executable file, and the kernel knows how to manage memory, CPUs, interrupts and processes.</p>"
+        },
+        {
+          "title": "Firmware: waking up the machine",
+          "body": "<p>After reset, the CPU begins in a minimal mode with almost no setup: no virtual memory, no interrupts configured, and only a small amount of read-only firmware code mapped at the top of the address space. The firmware runs the <b>power-on self-test (POST)</b>, initialises memory controllers and essential peripherals, then enumerates boot devices in a configured order.</p><p>When it finds a bootable device, firmware loads the first sector (legacy BIOS) or an EFI application (UEFI) and transfers control to it. At this point the system still has no file systems, no scheduler and no drivers beyond what the firmware needed.</p>"
+        },
+        {
+          "title": "The handoff chain",
+          "body": "<p>A <b>bootloader</b> is a small program whose whole purpose is to load the kernel. It may understand file systems such as FAT32 or ext2, collect a memory map from the firmware, set up a temporary stack, switch the CPU into a wider mode (protected mode or long mode on x86), and then jump to the kernel's entry point.</p><p>The kernel then takes over: it builds its own page tables, installs interrupt handlers, initialises a scheduler and drivers, and starts the first user-space process. On Linux that first process is usually <code>init</code> or <code>systemd</code>; in a teaching kernel it might simply be a loop that prints a message and halts.</p>"
+        },
+        {
+          "title": "Where C++ fits",
+          "body": "<p>Kernels and bootloaders can be written in C++, but not the C++ you are used to. Hosted features that depend on an operating system - the standard library, exceptions, RTTI, thread-local storage - are unavailable at boot time. A bootloader that must fit in 512 bytes is usually written in assembly with maybe a small amount of freestanding C; a kernel is commonly C or freestanding C++.</p><p>In the next lessons you will learn the exact hardware modes, binary formats and linker scripts needed to turn C++ source into something a bootloader can load.</p>"
+        }
+      ],
+      "code": {
+        "title": "boot_sequence.cpp",
+        "source": "#include <cstddef>\n#include <iostream>\n#include <iterator>\n#include <string_view>\n\nstruct BootStage {\n    std::string_view name;\n    std::string_view job;\n};\n\nint main()\n{\n    const BootStage stages[] = {\n        {\"Firmware\", \"Power-on self-test and pick a boot device\"},\n        {\"Bootloader\", \"Load the kernel and gather hardware information\"},\n        {\"Kernel\", \"Set up memory, interrupts, drivers and scheduling\"},\n        {\"init\", \"Launch user-space services and programs\"},\n    };\n\n    for (std::size_t i = 0; i < std::size(stages); ++i)\n        std::cout << (i + 1) << \". \" << stages[i].name << \": \" << stages[i].job << '\\n';\n\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Order the stages",
+        "body": "<p>The program prints the boot stages in order. It is a simulation: a real kernel is started by firmware and a bootloader, not by an operating system.</p>",
+        "task": "Run the program. Then add a fifth stage called <code>Userspace</code> that runs a shell, and make the loop print all five stages in order.",
+        "hint": "Add one more entry to the <code>stages</code> array before the closing brace. The loop already adapts because it uses <code>std::size(stages)</code>."
+      },
+      "checks": [
+        {
+          "q": "In what order does software run during a normal boot?",
+          "options": [
+            "Kernel, firmware, bootloader, init",
+            "Firmware, bootloader, kernel, init",
+            "Bootloader, firmware, kernel, init",
+            "Firmware, kernel, bootloader, init"
+          ],
+          "answer": 1,
+          "why": "Firmware runs first, loads a bootloader, which loads the kernel, which starts init."
+        },
+        {
+          "q": "Why does a bootloader need to exist at all?",
+          "options": [
+            "The CPU refuses to run kernel code directly",
+            "Firmware can only load a tiny first stage, not a full kernel image",
+            "C++ programs cannot be stored on disks",
+            "The kernel is written in JavaScript"
+          ],
+          "answer": 1,
+          "why": "Firmware only loads a minimal first stage; the bootloader understands file systems and executable formats well enough to load the kernel."
+        }
+      ],
+      "summaryPoints": [
+        "Firmware runs first and performs the power-on self-test.",
+        "A bootloader loads the kernel, often switching the CPU into a wider mode.",
+        "The kernel takes control of memory, interrupts, drivers and scheduling.",
+        "User-space init is the first ordinary process after the kernel is ready."
+      ]
+    },
+    {
+      "id": "s7-l2",
+      "title": "BIOS and UEFI",
+      "minutes": 14,
+      "summary": "Compare the two firmware interfaces on x86: the 40-year-old BIOS and modern UEFI, and learn what each one gives your kernel.",
+      "objectives": [
+        "Describe what a legacy BIOS provides to a bootloader.",
+        "Explain how UEFI differs from BIOS in mode, partitioning and executable format.",
+        "Decide which firmware interface makes sense for a hobby kernel and why."
+      ],
+      "sections": [
+        {
+          "title": "Legacy BIOS: small and stubborn",
+          "body": "<p>The legacy BIOS dates back to the IBM PC. When it finishes POST it reads the first 512-byte sector of the boot disk (the <b>MBR</b>) into physical address <code>0x7C00</code>, checks for the signature bytes <code>0x55 0xAA</code> at the end, and jumps to it in <b>16-bit real mode</b>. Only 512 bytes fit in that sector, so the first stage barely has room to load a second stage.</p><p>BIOS firmware calls only work in real mode and are accessed through software interrupts such as <code>int 0x13</code> for disk reads and <code>int 0x10</code> for video. They are slow, limited to small disks, and every BIOS behaves slightly differently. The partition table in the MBR allows at most four primary partitions and disks up to 2 TiB with 512-byte logical sectors.</p>"
+        },
+        {
+          "title": "UEFI: firmware as a mini-OS",
+          "body": "<p><b>UEFI</b> replaces BIOS on essentially all modern x86 machines. It runs in 32-bit or 64-bit mode, understands <b>GPT</b> partitioning (128 partitions, large disks), and boots by loading a <b>PE/COFF</b> executable with an <code>.efi</code> extension from a FAT32 EFI System Partition. You can write that executable in C or C++ with UEFI's own protocol interface, so firmware access is a library call instead of a real-mode interrupt.</p><p>UEFI offers <b>boot services</b> (memory allocation, file loading, graphics output, memory map) that exist only until the OS calls <code>ExitBootServices()</code>, and <b>runtime services</b> (variables, time, reset) that remain available afterwards. Secure Boot can additionally verify signatures of bootloaders and kernels, which makes it important on locked-down hardware.</p>"
+        },
+        {
+          "title": "MBR disk layout in bytes",
+          "body": "<p>The MBR is exactly one 512-byte sector: 446 bytes of boot code, four 16-byte partition entries, and the two-byte signature <code>0x55 0xAA</code>. Defining the partition entry as a packed struct with fixed-width integer types lets the compiler check your layout at compile time with <code>static_assert</code>.</p><p>If those sizes are wrong, the BIOS will read garbage partition data. Packing attributes such as GCC's <code>__attribute__((packed))</code> tell the compiler not to insert padding between fields.</p>"
+        },
+        {
+          "title": "Choosing an interface for a hobby kernel",
+          "body": "<p>Starting with <b>UEFI</b> is usually easier for a C++ kernel: you can build a normal 64-bit executable that already runs in long mode with a memory map and graphics framebuffer handed to you. Starting with <b>BIOS/Multiboot</b> teaches more about real mode, the 512-byte limit and mode switching, and it works in more emulators with simpler tooling.</p><p>Many kernels support both through the Multiboot2 or Limine protocols, letting a bootloader such as GRUB or Limine handle the firmware-specific part.</p>"
+        }
+      ],
+      "code": {
+        "title": "mbr_layout.cpp",
+        "source": "#include <cstdint>\n\n// On-disk layout of one MBR partition entry (legacy BIOS boot).\nstruct MbrPartitionEntry {\n    std::uint8_t  bootIndicator;   // 0x80 = bootable\n    std::uint8_t  chsFirst[3];\n    std::uint8_t  type;            // 0x83 = Linux filesystem\n    std::uint8_t  chsLast[3];\n    std::uint32_t lbaFirst;\n    std::uint32_t sectorCount;\n} __attribute__((packed));\n\nstatic_assert(sizeof(MbrPartitionEntry) == 16, \"MBR entries are 16 bytes\");\nstatic_assert(446 + 4 * sizeof(MbrPartitionEntry) + 2 == 512,\n              \"MBR is 512 bytes: code + 4 entries + signature\");",
+        "runnable": false
+      },
+      "practical": {
+        "title": "Measure the MBR",
+        "body": "<p>This reference code is not runnable on its own; it is a compile-time description of the on-disk format. Notice how <code>static_assert</code> turns a layout assumption into a build error if it is ever wrong.</p>",
+        "task": "Without compiling, calculate how many bytes remain for boot code in an MBR if the partition table were 6 entries instead of 4. Then check your answer by editing the second <code>static_assert</code>.",
+        "hint": "The first assertion already tells you each entry is 16 bytes. The total is 512 bytes including the 2-byte signature."
+      },
+      "checks": [
+        {
+          "q": "Which executable format does UEFI load for a bootloader?",
+          "options": [
+            "Raw 512-byte sector with 0x55AA",
+            "PE/COFF executable (.efi file)",
+            "ELF shared library",
+            "Python script"
+          ],
+          "answer": 1,
+          "why": "UEFI firmware loads PE/COFF images from the EFI System Partition, typically with an .efi extension."
+        },
+        {
+          "q": "What happens to UEFI boot services after the OS calls ExitBootServices()?",
+          "options": [
+            "They remain available forever",
+            "They are no longer usable; only runtime services remain",
+            "They turn into BIOS interrupts",
+            "They format the EFI partition"
+          ],
+          "answer": 1,
+          "why": "The OS takes ownership of hardware after ExitBootServices(); boot services disappear and runtime services remain."
+        }
+      ],
+      "summaryPoints": [
+        "Legacy BIOS loads the 512-byte MBR at 0x7C00 and runs it in 16-bit real mode.",
+        "UEFI runs in 32/64-bit mode, uses GPT disks and loads PE/COFF .efi executables.",
+        "UEFI boot services end at ExitBootServices(); runtime services persist.",
+        "Starting with UEFI is easier for C++ kernels; Multiboot/BIOS teaches more low-level mechanics."
+      ]
+    },
+    {
+      "id": "s7-l3",
+      "title": "Bootloaders",
+      "minutes": 14,
+      "summary": "Look inside the layers between firmware and kernel: what GRUB, Limine and custom bootloaders actually do before jumping to your code.",
+      "objectives": [
+        "List the responsibilities of a bootloader and the order in which it performs them.",
+        "Explain how a bootloader passes information such as the memory map to a kernel.",
+        "Describe the entry contract of a kernel and what must be true when it starts executing."
+      ],
+      "sections": [
+        {
+          "title": "What a bootloader must accomplish",
+          "body": "<p>A bootloader bridges two worlds that barely agree on anything. It starts in whatever mode firmware leaves behind and must end in the mode your kernel expects, with the kernel loaded at the right address and the CPU ready to run C++ code.</p><p>Along the way it typically: initialises a stack, discovers memory (the <b>memory map</b>), reads the kernel image from disk or network, sets up paging or identity maps if the kernel is built for high virtual addresses, fills in boot information structures, and finally jumps to the kernel entry point with interrupts disabled.</p>"
+        },
+        {
+          "title": "The boot handoff contract",
+          "body": "<p>The handoff is a contract between two programs. For a bare-metal x86_64 C++ kernel a common contract is: the CPU is in long mode with a known stack, the kernel is loaded at its link address, a pointer to a boot information structure is in a known register (for example <code>RDI</code>), and interrupts are off. The kernel must not assume anything else - not even that the direction flag is cleared unless the contract says so.</p><p>That boot information usually includes the physical memory map, a framebuffer description, the kernel's own load location, and possibly a pointer to the device tree or ACPI tables. Losing the memory map means the kernel cannot know which physical frames are free to allocate.</p>"
+        },
+        {
+          "title": "Stages and real-world bootloaders",
+          "body": "<p>Traditional bootloaders are split into stages because of size limits. Stage 1 fits in the 512-byte MBR and only loads stage 1.5 or stage 2 from a fixed location. Stage 2 understands file systems and can load the kernel. <b>GRUB</b> uses <code>grub.cfg</code> and supports Multiboot2; <b>Limine</b> speaks the Limine boot protocol and already places the CPU in long mode; <b>systemd-boot</b> is a small UEFI boot manager; <b>U-Boot</b> dominates embedded ARM boards.</p><p>When you write your own kernel, using an existing bootloader is the fastest path: you implement the protocol's entry requirements instead of writing disk drivers, file-system parsers and mode switches first.</p>"
+        },
+        {
+          "title": "Writing your own tiny bootloader",
+          "body": "<p>A <b>custom bootloader</b> is a great learning project once your kernel runs. Even a minimal one must disable interrupts, set up segment registers, enable the A20 line, read the kernel using BIOS disk interrupts, enter protected mode with a GDT, and jump to a 32-bit entry point. Reaching long mode adds page tables and the <code>EFER.LME</code> bit.</p><p>The code below shows only the kernel side of such a handoff: a C++ entry function that writes directly to VGA text memory and halts. It cannot run on your desktop because it writes to physical address <code>0xB8000</code> and loops forever - that is what freestanding means.</p>"
+        }
+      ],
+      "code": {
+        "title": "kernel_entry.cpp",
+        "source": "#include <cstdint>\n\n// Example kernel entry: the bootloader jumps here with a memory-map pointer.\n// Build with -ffreestanding and a linker script placing .text at a known address.\nextern \"C\" [[noreturn]] void kernel_main(const std::uint8_t *memoryMap)\n{\n    volatile auto *vga = reinterpret_cast<volatile std::uint16_t *>(0xB8000);\n    const std::uint16_t cell = (0x2F << 8) | 'K'; // white 'K' on green\n\n    for (int i = 0; i < 80 * 25; ++i)\n        vga[i] = cell;\n\n    (void)memoryMap; // real code would parse the memory map here\n    for (;;)\n        __asm__ volatile(\"hlt\");\n}",
+        "runnable": false
+      },
+      "practical": {
+        "title": "The entry contract",
+        "body": "<p>This function is an example of the kernel side of the boot contract. It must be linked with C linkage so the symbol name is not mangled, it never returns, and it cannot call any hosted standard library function.</p>",
+        "task": "List the three things the bootloader in this lesson still has to guarantee before calling <code>kernel_main</code>. Write them in your own words, then compare with the section above.",
+        "hint": "Think about the CPU mode, the stack, and how the kernel receives information it cannot discover by itself."
+      },
+      "checks": [
+        {
+          "q": "Why is a pointer to the memory map passed to the kernel?",
+          "options": [
+            "C++ cannot allocate memory without it",
+            "The kernel needs to know which physical memory ranges are usable, reserved or firmware-owned",
+            "It tells the kernel the current time",
+            "It lists installed applications"
+          ],
+          "answer": 1,
+          "why": "Only firmware knows the physical memory layout; the bootloader must preserve and pass that information to the kernel."
+        },
+        {
+          "q": "Which of these is NOT a bootloader job?",
+          "options": [
+            "Loading the kernel image into memory",
+            "Providing or preparing a stack",
+            "Implementing the TCP/IP protocol stack for user programs",
+            "Passing boot information to the kernel"
+          ],
+          "answer": 2,
+          "why": "Networking for applications belongs to the kernel and user space, not to the bootloader."
+        }
+      ],
+      "summaryPoints": [
+        "A bootloader prepares the CPU mode, stack and kernel image, then jumps to the entry point.",
+        "The memory map and other boot information must be passed to the kernel in a documented format.",
+        "Existing bootloaders like Limine or GRUB let you follow a documented protocol instead of writing disk drivers.",
+        "A custom bootloader must handle real mode, A20, protected mode and optionally long mode setup."
+      ]
+    },
+    {
+      "id": "s7-l4",
+      "title": "x86_64 Architecture",
+      "minutes": 18,
+      "summary": "Tour the 64-bit x86 CPU from a kernel author's perspective: registers, privilege rings, paging structures and how addresses are translated.",
+      "objectives": [
+        "Name the main x86_64 registers and explain the roles of RIP, RSP and RFLAGS.",
+        "Describe the four privilege rings and when the CPU switches between them.",
+        "Decode a 48-bit virtual address into PML4, PDPT, PD and PT indices and a page offset."
+      ],
+      "sections": [
+        {
+          "title": "Registers and execution state",
+          "body": "<p>x86_64 gives you sixteen 64-bit general-purpose registers: <code>rax</code>, <code>rbx</code>, <code>rcx</code>, <code>rdx</code>, <code>rsi</code>, <code>rdi</code>, <code>rbp</code>, <code>rsp</code>, and <code>r8</code> through <code>r15</code>. Their low 32, 16 and 8 bits have their own names (<code>eax</code>, <code>ax</code>, <code>al</code>), so writing to <code>eax</code> zeroes the upper half of <code>rax</code>.</p><p>Three registers drive control flow: <code>rip</code> is the instruction pointer, <code>rsp</code> points to the top of the current stack, and <code>rflags</code> holds status and control bits such as the zero flag and the interrupt-enable flag. The CPU also has segment registers (<code>cs</code>, <code>ss</code>, <code>ds</code>, ...), control registers (<code>cr0</code>-<code>cr4</code>), and model-specific registers (<code>MSR</code>) that configure paging, syscalls and CPU features.</p>"
+        },
+        {
+          "title": "Privilege rings",
+          "body": "<p>x86 defines four privilege levels called <b>rings</b>, numbered 0 (most privileged) to 3 (least). Most operating systems use only ring 0 for the kernel and ring 3 for user programs. The current privilege level is stored in the low two bits of <code>cs</code>. Code running in ring 3 cannot execute privileged instructions such as <code>hlt</code>, cannot access kernel pages marked supervisor-only, and cannot directly touch hardware ports.</p><p>Control only moves from ring 3 to ring 0 through controlled gates: interrupts, exceptions, and the <code>syscall</code> instruction. Each gate loads a new code segment and jumps to an entry point chosen by the kernel, with the CPU switching to a kernel stack configured in the Task State Segment (TSS).</p>"
+        },
+        {
+          "title": "Four-level paging",
+          "body": "<p>In 64-bit mode with 4 KiB pages, the CPU translates a 48-bit virtual address through four tables of 512 entries each. The address is split into: bits 47-39 index the <b>PML4</b> table, bits 38-30 the <b>PDPT</b>, bits 29-21 the <b>page directory (PD)</b>, bits 20-12 the <b>page table (PT)</b>, and bits 11-0 are the offset inside the 4 KiB page.</p><p>Each entry is 8 bytes and holds a physical address plus flags: present, writable, user-accessible, no-execute, accessed, dirty and more. Nine bits per level gives 512 possible indices - which is exactly why every table fits in one 4 KiB page. Deeper levels can also point to huge pages (2 MiB via the PD, 1 GiB via the PDPT), reducing memory overhead.</p>"
+        },
+        {
+          "title": "Canonical addresses",
+          "body": "<p>Only 48 bits of a 64-bit virtual address are used for translation (57 bits on newer CPUs with 5-level paging). Bit 47 is sign-extended into bits 63-48, so valid \"canonical\" addresses live in the lower half <code>0x0000_0000_0000_0000</code>-<code>0x0000_7FFF_FFFF_FFFF</code> or the upper half <code>0xFFFF_8000_0000_0000</code>-<code>0xFFFF_FFFF_FFFF_FFFF</code>. Kernels commonly put themselves in that upper half, which is why kernel pointers print as <code>0xffffffff8...</code>.</p><p>Newer CPUs may enable 5-level paging with <code>LA57</code>, adding a fifth level and 57-bit addresses, but four-level paging remains the default and is what the code below decodes.</p>"
+        }
+      ],
+      "code": {
+        "title": "paging_math.cpp",
+        "source": "#include <array>\n#include <cstdint>\n#include <iomanip>\n#include <iostream>\n\nconstexpr std::uint64_t kPageSize = 4096;\nconstexpr std::uint64_t kEntriesPerTable = 512;\n\nint main()\n{\n    const std::uint64_t addresses[] = {\n        0x0000000000001234ULL,\n        0x0000000000200000ULL,\n        0x00007FFE12345000ULL,\n    };\n\n    for (std::uint64_t va : addresses) {\n        const std::uint64_t offset = va & (kPageSize - 1);\n        std::uint64_t rest = va >> 12;\n        std::array<std::uint64_t, 4> index{}; // PT, PD, PDPT, PML4\n        for (int level = 0; level < 4; ++level) {\n            index[level] = rest & (kEntriesPerTable - 1);\n            rest >>= 9;\n        }\n        std::cout << \"VA 0x\" << std::hex << std::setw(12) << std::setfill('0') << va\n                  << \" -> PML4=\" << std::dec << index[3]\n                  << \" PDPT=\" << index[2]\n                  << \" PD=\" << index[1]\n                  << \" PT=\" << index[0]\n                  << \" offset=0x\" << std::hex << offset << '\\n';\n    }\n\n    std::cout << std::dec << \"Pages in 1 MiB: \" << (1024 * 1024) / kPageSize << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Decode a virtual address",
+        "body": "<p>This program performs the same bit slicing the CPU's page-table walker does. The physical frame number would come from the page-table entries themselves; here you only see how an address is split into indices.</p>",
+        "task": "Run the program. Pick another virtual address, add it to the array, and predict its four table indices before running again.",
+        "hint": "For each level take 9 bits: the offset is the lowest 12 bits, PT index is bits 12-20, PD is 21-29, PDPT is 30-38 and PML4 is 39-47."
+      },
+      "checks": [
+        {
+          "q": "For the virtual address 0x1234, what is the page-table (PT) index?",
+          "options": [
+            "0",
+            "1",
+            "2",
+            "0x1234",
+            "12"
+          ],
+          "answer": 1,
+          "why": "Shifting 0x1234 right by 12 gives 1; masking the low 9 bits of that leaves 1. The offset is 0x234."
+        },
+        {
+          "q": "Which ring do user-space programs normally run in on Linux and Windows?",
+          "options": [
+            "Ring 0",
+            "Ring 1",
+            "Ring 2",
+            "Ring 3"
+          ],
+          "answer": 3,
+          "why": "User programs run in the least privileged ring, ring 3; the kernel runs in ring 0."
+        }
+      ],
+      "summaryPoints": [
+        "x86_64 has 16 general-purpose 64-bit registers plus RIP, RSP and RFLAGS.",
+        "Rings 0-3 isolate kernel from user code; syscalls, interrupts and exceptions switch rings.",
+        "4-level paging splits a 48-bit virtual address into 4 x 9-bit indices and a 12-bit offset.",
+        "Canonical addresses sign-extend bit 47; kernels usually live in the upper half."
+      ]
+    },
+    {
+      "id": "s7-l5",
+      "title": "Kernel Architecture",
+      "minutes": 15,
+      "summary": "Understand what a kernel actually does, how monolithic, micro and hybrid designs compare, and how system calls cross the user/kernel boundary.",
+      "objectives": [
+        "Describe the core responsibilities of an operating-system kernel.",
+        "Compare monolithic, microkernel and hybrid kernel designs with their trade-offs.",
+        "Explain the syscall path from a user-space call to a kernel handler and back."
+      ],
+      "sections": [
+        {
+          "title": "What a kernel is responsible for",
+          "body": "<p>A kernel is the part of an operating system that always runs with full hardware privilege. Its job is to turn one physical machine into many safe, isolated virtual machines for user programs. That breaks down into several subsystems: <b>memory management</b> (page tables, physical frames, virtual memory areas), <b>scheduling</b> (which thread runs next on which CPU), <b>interrupt and exception handling</b>, <b>drivers</b> for hardware, and a <b>system-call interface</b> that user programs use to request services.</p><p>Most kernels also provide abstractions on top: processes and threads, file descriptors and a virtual file system, sockets, timers and synchronisation primitives. The exact split between kernel and user space is a design choice, not a law of nature.</p>"
+        },
+        {
+          "title": "Monolithic, microkernel, hybrid",
+          "body": "<p>In a <b>monolithic kernel</b> such as Linux, every subsystem and most drivers live together in ring 0. Calls between them are ordinary function calls, so it is fast, but a bug in any driver can crash the whole machine. In a <b>microkernel</b> such as seL4 or QNX, only scheduling, memory management and IPC live in the kernel; drivers and file systems are separate user-space servers that communicate by message passing. That isolates faults and makes the kernel easier to verify, at the cost of more context switches and IPC overhead.</p><p>A <b>hybrid kernel</b> fits somewhere in between: Windows NT and XNU keep some services such as drivers or the file system in kernel space for speed while structuring them as separate modules. Hobby kernels usually start monolithic because it is simpler, then split out components later.</p>"
+        },
+        {
+          "title": "Crossing the boundary: system calls",
+          "body": "<p>User code cannot call a kernel function directly because kernel pages are marked supervisor-only and kernel code sits at a higher privilege level. Instead it places a <b>syscall number</b> in a register (for example <code>rax</code> on x86_64), arguments in other registers, and executes the <code>syscall</code> instruction. The CPU saves the return address in <code>rcx</code> and flags in <code>r11</code>, loads the kernel's syscall entry point from an MSR (<code>LSTAR</code>), and switches to ring 0 with a kernel stack from the TSS.</p><p>The kernel entry code saves registers, reads the number, bounds-checks it, and calls the right handler through a dispatch table. The result goes back into <code>rax</code>, registers are restored, and <code>sysretq</code> returns to user space. Every pointer passed by user code must be validated and copied carefully so a malicious program cannot trick the kernel into reading or writing memory it should not.</p>"
+        },
+        {
+          "title": "From table to handler",
+          "body": "<p>The code below models the dispatch part of a kernel: an enum of syscall numbers, a table of handler function pointers, and a loop that looks up and invokes each handler. Real kernels add permission checks, pointer validation, error codes and per-process state to this tiny pattern.</p><p>An out-of-range syscall number must be rejected with an error instead of indexing past the table - the example checks the index before calling anything.</p>"
+        }
+      ],
+      "code": {
+        "title": "syscall_table.cpp",
+        "source": "#include <array>\n#include <cstddef>\n#include <cstdint>\n#include <iostream>\n\nusing SyscallFn = std::int64_t (*)(std::int64_t, std::int64_t);\n\nenum class SyscallNumber : std::uint64_t {\n    Read = 0,\n    Write = 1,\n    Exit = 60,\n};\n\nstd::int64_t sys_read(std::int64_t fd, std::int64_t count)\n{\n    std::cout << \"  [kernel] read(fd=\" << fd << \", count=\" << count << \")\\n\";\n    return count > 1024 ? 1024 : count;\n}\n\nstd::int64_t sys_write(std::int64_t fd, std::int64_t count)\n{\n    std::cout << \"  [kernel] write(fd=\" << fd << \", count=\" << count << \")\\n\";\n    return count;\n}\n\nstd::int64_t sys_exit(std::int64_t code, std::int64_t)\n{\n    std::cout << \"  [kernel] exit(\" << code << \")\\n\";\n    return 0;\n}\n\nint main()\n{\n    const std::array<SyscallFn, 3> table{sys_read, sys_write, sys_exit};\n    struct Call {\n        SyscallNumber number;\n        std::int64_t arg0;\n        std::int64_t arg1;\n    };\n    const Call calls[] = {\n        {SyscallNumber::Read, 0, 4096},\n        {SyscallNumber::Write, 1, 12},\n        {SyscallNumber::Exit, 0, 0},\n    };\n\n    for (const Call &call : calls) {\n        const auto index = static_cast<std::size_t>(call.number);\n        if (index >= table.size()) {\n            std::cout << \"  -ENOSYS\\n\";\n            continue;\n        }\n        const std::int64_t result = table[index](call.arg0, call.arg1);\n        std::cout << \"  -> returned \" << result << \"\\n\";\n    }\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Follow a syscall",
+        "body": "<p>The program simulates a user thread issuing three system calls and prints what the kernel handlers do. Real kernels also copy data between user and kernel address spaces, which is why <code>read</code> would not really return the full requested count for a large buffer.</p>",
+        "task": "Add a <code>GetPid</code> syscall with number 39 to the enum and table that prints a fake pid and returns it. Then fix the <code>Read</code> handler so it returns at most 512 bytes instead of 1024.",
+        "hint": "Place the new enum value before <code>Exit</code> (or assign explicit numbers and keep the table order aligned with the enum values), then add a matching handler function."
+      },
+      "checks": [
+        {
+          "q": "What is the main advantage of a microkernel?",
+          "options": [
+            "It always executes faster than a monolithic kernel",
+            "Drivers and file systems can run in user space, isolating faults",
+            "It does not need memory management",
+            "It removes the need for system calls"
+          ],
+          "answer": 1,
+          "why": "Microkernels move services into isolated user-space servers so a crash there is less likely to take down the whole system."
+        },
+        {
+          "q": "Which CPU mechanism does the x86_64 syscall instruction use to find the kernel entry point?",
+          "options": [
+            "The IDT interrupt gate at vector 0x80",
+            "The LSTAR model-specific register",
+            "The reset vector at 0xFFFFFFF0",
+            "A function pointer on the user stack"
+          ],
+          "answer": 1,
+          "why": "The kernel writes its syscall entry address into the LSTAR MSR; syscall loads RIP from it."
+        }
+      ],
+      "summaryPoints": [
+        "A kernel manages memory, scheduling, interrupts, drivers and system calls with full privilege.",
+        "Monolithic kernels are fast and simple but faults are not isolated; microkernels isolate services via IPC.",
+        "A syscall crosses from ring 3 to ring 0 via a CPU gate, a dispatch table and a return instruction.",
+        "User pointers passed to the kernel must be validated and copied safely."
+      ]
+    },
+    {
+      "id": "s7-l6",
+      "title": "Freestanding C++",
+      "minutes": 16,
+      "summary": "Discover which parts of C++ survive without an operating system, which compiler flags are required, and how to write kernel entry points safely.",
+      "objectives": [
+        "Distinguish hosted from freestanding C++ and list features unavailable in a kernel.",
+        "Use the compiler flags needed to build freestanding x86_64 code.",
+        "Explain why volatile matters for memory-mapped hardware and why global constructors need special handling."
+      ],
+      "sections": [
+        {
+          "title": "Hosted versus freestanding",
+          "body": "<p>The C++ standard defines two environments. In a <b>hosted</b> implementation you have an operating system, a full standard library, exceptions, RTTI and the C++ runtime startup code. In a <b>freestanding</b> implementation only a small core of the language and a handful of headers are guaranteed, and you must provide the program entry point yourself.</p><p>In practice freestanding kernel code avoids exceptions (<code>-fno-exceptions</code>) and RTTI (<code>-fno-rtti</code>), because unwinding tables and <code>typeid</code> support require runtime infrastructure that does not exist. It also cannot use anything from the standard library that performs system calls or allocates memory implicitly - no <code>std::iostream</code>, no <code>std::string</code>, no global <code>operator new</code> unless you implement one.</p>"
+        },
+        {
+          "title": "Compiler flags and runtime helpers",
+          "body": "<p>A typical freestanding x86_64 compile uses <code>-ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -mno-red-zone -mcmodel=kernel</code> and links with <code>-nostdlib</code>. <code>-mno-red-zone</code> is essential because interrupts on x86_64 assume the 128-byte red zone below RSP is never touched by user-space code, and kernel interrupt handlers would clobber it.</p><p>The compiler may still emit calls to <code>memcpy</code>, <code>memset</code>, <code>memmove</code> and <code>memcmp</code> for struct copies and zero-initialisation. You must provide these functions yourself in freestanding code, usually compiled with <code>-fno-builtin</code> so they do not optimise into calls to themselves. Name them <code>extern \"C\"</code> so the C++ name mangler does not change their symbols.</p>"
+        },
+        {
+          "title": "Volatile and memory-mapped hardware",
+          "body": "<p>Hardware registers appear in the address space like ordinary memory, but reading or writing them has side effects - reading a status register can clear an interrupt flag, writing a data register sends a byte. The compiler is allowed to eliminate, merge or reorder ordinary memory accesses it considers redundant, so drivers access such registers through <code>volatile</code> pointers or inline assembly helpers.</p><p><code>volatile</code> tells the compiler each access must actually happen, but it does not prevent the CPU or compiler from reordering relative to other memory operations; real kernels add memory barriers on top. The example below writes directly to hardware I/O ports with <code>outb</code>/<code>inb</code> inline assembly, which is how a serial driver talks to COM1 during early boot.</p>"
+        },
+        {
+          "title": "Global constructors and entry points",
+          "body": "<p>Normal programs run C++ global constructors before <code>main</code> thanks to startup code from the C runtime. A kernel has no such startup code, so constructors for global objects in <code>.init_array</code> never run automatically. Kernel code either avoids non-trivial globals or explicitly walks the <code>.init_array</code> section and calls each function pointer.</p><p>Similarly, the entry point is a plain function with C linkage, usually named <code>_start</code> or <code>kernel_main</code>, placed in a special section so the linker script can put it at the very beginning of the image. The code below shows a small freestanding serial console and kernel entry.</p>"
+        }
+      ],
+      "code": {
+        "title": "kernel_serial.cpp",
+        "source": "// Example freestanding kernel entry (not runnable on a hosted desktop).\n// Flags: -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -mno-red-zone\n#include <cstddef>\n#include <cstdint>\n\nextern \"C\" {\nvoid *memcpy(void *dst, const void *src, std::size_t n)\n{\n    auto *d = static_cast<std::uint8_t *>(dst);\n    const auto *s = static_cast<const std::uint8_t *>(src);\n    while (n--)\n        *d++ = *s++;\n    return dst;\n}\n}\n\nclass SerialPort {\npublic:\n    static void init()\n    {\n        outb(kCom1 + 1, 0x00); // disable interrupts\n        outb(kCom1 + 3, 0x80); // enable DLAB\n        outb(kCom1 + 0, 0x03); // 38400 baud\n        outb(kCom1 + 1, 0x00);\n        outb(kCom1 + 3, 0x03); // 8 bits, no parity, one stop bit\n        outb(kCom1 + 2, 0xC7); // enable FIFO\n        outb(kCom1 + 4, 0x0B); // IRQs enabled, RTS/DSR set\n    }\n\n    static void put(char c)\n    {\n        while ((inb(kCom1 + 5) & 0x20) == 0) {\n            // wait until the transmit holding register is empty\n        }\n        outb(kCom1, static_cast<std::uint8_t>(c));\n    }\n\nprivate:\n    static constexpr std::uint16_t kCom1 = 0x3F8;\n\n    static inline void outb(std::uint16_t port, std::uint8_t value)\n    {\n        __asm__ volatile(\"outb %0, %1\" : : \"a\"(value), \"Nd\"(port));\n    }\n\n    static inline std::uint8_t inb(std::uint16_t port)\n    {\n        std::uint8_t value;\n        __asm__ volatile(\"inb %1, %0\" : \"=a\"(value) : \"Nd\"(port));\n        return value;\n    }\n};\n\nextern \"C\" [[noreturn]] void kernel_main()\n{\n    SerialPort::init();\n    for (const char *s = \"Hello from freestanding C++\\n\"; *s; ++s)\n        SerialPort::put(*s);\n    for (;;)\n        __asm__ volatile(\"hlt\");\n}",
+        "runnable": false
+      },
+      "practical": {
+        "title": "Mark the freestanding boundaries",
+        "body": "<p>This code is deliberately not runnable in the Playground: writing to I/O port <code>0x3F8</code> and executing <code>hlt</code> in ring 3 triggers a privileged-instruction fault. Read it as a template for your first serial driver.</p>",
+        "task": "List four hosted C++ features that this file cannot use, and explain what would have to exist before a global <code>std::string</code> object could work in a kernel.",
+        "hint": "Think about exceptions, RTTI, the heap, the C runtime startup code that invokes global constructors, and any function that makes a system call."
+      },
+      "checks": [
+        {
+          "q": "Why is -mno-red-zone required for x86_64 kernels?",
+          "options": [
+            "It makes the kernel run faster",
+            "Interrupt handlers may clobber the 128 bytes below RSP that leaf functions assume are safe",
+            "It enables 5-level paging",
+            "It removes the need for a stack"
+          ],
+          "answer": 1,
+          "why": "Hardware interrupts in ring 0 use the current stack and would overwrite the red zone, so kernel code must not rely on it."
+        },
+        {
+          "q": "Which functions must freestanding code usually provide because the compiler may emit calls to them?",
+          "options": [
+            "std::cout and std::cin",
+            "memcpy, memset, memmove and memcmp",
+            "operator new and std::vector",
+            "printf and malloc only"
+          ],
+          "answer": 1,
+          "why": "Struct copies, zero-initialisation and comparisons can lower to these four C library routines."
+        }
+      ],
+      "summaryPoints": [
+        "Freestanding C++ has no hosted standard library, exceptions or RTTI by default.",
+        "Use -ffreestanding -fno-exceptions -fno-rtti -mno-red-zone and provide memcpy/memset yourself.",
+        "Use volatile or inline assembly for memory-mapped and port I/O with side effects.",
+        "Global constructors do not run automatically without C runtime startup code."
+      ]
+    },
+    {
+      "id": "s7-l7",
+      "title": "Cross-Compilation and Linker Scripts",
+      "minutes": 16,
+      "summary": "Learn how to compile C++ for a target that is not your desktop, and how a linker script decides where every section of your kernel lands in memory.",
+      "objectives": [
+        "Explain why a cross-compiler or special freestanding flags are needed for kernel builds.",
+        "Read and write a basic linker script that sets the entry point and lays out sections.",
+        "Describe why higher-half kernels need special handling for pointers and relocation."
+      ],
+      "sections": [
+        {
+          "title": "Hosted compiler, freestanding target",
+          "body": "<p>Your desktop's <code>g++</code> targets x86_64 Linux: it links against glibc and assumes an ELF loader will set things up. When targeting a kernel you have two options. A true <b>cross-compiler</b> (often named <code>x86_64-elf-g++</code>) is configured with no operating system, so its standard library does not exist and its defaults suit bare metal. Alternatively, a hosted compiler with <code>-ffreestanding -nostdlib -mno-red-zone -mcmodel=kernel</code> and explicit linker flags often produces a usable kernel image.</p><p>For a UEFI application the target is <code>x86_64-unknown-windows</code> or <code>--target=x86_64-unknown-windows</code> in Clang, because UEFI uses the PE/COFF format and Microsoft x64 calling convention. A 32-bit multiboot kernel needs <code>-m32</code> and the matching multilib support. Choose a target and keep it consistent across compile, link and debug steps.</p>"
+        },
+        {
+          "title": "What the linker needs to know",
+          "body": "<p>An object file is full of addresses the compiler could not know: where functions and globals end up, what symbol addresses to use. The linker's job is to place sections (<code>.text</code> for code, <code>.rodata</code> for constants, <code>.data</code> for initialised globals, <code>.bss</code> for zero-initialised globals) at chosen addresses and patch every reference.</p><p>Without instructions, the linker uses defaults designed for a normal Linux executable. A kernel needs a <b>linker script</b> to set an <code>ENTRY</code> symbol, choose load addresses (commonly starting at 1 MiB to avoid low memory reserved for firmware), combine all input sections in a predictable order, and usually align page boundaries. It also defines symbols like <code>__kernel_start</code> and <code>__kernel_end</code> that your C++ code can declare <code>extern</code> to find where the kernel image begins and ends.</p>"
+        },
+        {
+          "title": "Writing a linker script",
+          "body": "<p>A linker script describes an output layout. The directive <code>ENTRY(_start)</code> picks the entry point symbol, and <code>. = 1M;</code> sets the location counter to one mebibyte. Inside <code>SECTIONS</code>, each output section collects input sections with wildcards: <code>*(.text .text.*)</code> gathers normal and function-section code, <code>*(.data .data.*)</code> gathers initialised data, and <code>*(.bss .bss.* COMMON)</code> gathers zero-initialised data.</p><p>The <code>/DISCARD/</code> section drops metadata you do not need at runtime, such as comment notes and exception frames. Bootloaders like GRUB read ELF program headers, so the script must also align sections to page boundaries and produce sensible <code>PT_LOAD</code> segments. Inspect the result with <code>readelf -l</code> and <code>objdump -h</code>.</p>"
+        },
+        {
+          "title": "Higher-half kernels",
+          "body": "<p>Most real kernels are linked to run at a high virtual address such as <code>0xFFFFFFFF80000000</code> while being loaded at a low physical address by the bootloader. Between entry and setting up page tables, code runs with position-independent or identity-mapped low addresses; once paging is enabled, the same bytes are reachable at their high addresses and execution continues there.</p><p>Getting this transition right requires matching the linker script, the boot page tables and the bootloader handoff. For a first kernel it is much simpler to link at the location where the bootloader loads you, use an identity map (virtual == physical), and postpone higher-half relocation until you have interrupts and a debug console working.</p>"
+        }
+      ],
+      "code": {
+        "title": "kernel.ld",
+        "source": "/* Minimal linker script for a bootloader-loaded x86_64 kernel.\n * Build example: g++ -T kernel.ld -ffreestanding -nostdlib -Wl,-z,max-page-size=0x1000\n */\nENTRY(_start)\n\nSECTIONS\n{\n    . = 1M;\n\n    __kernel_start = .;\n\n    .text : ALIGN(4K) {\n        KEEP(*(.text.boot))\n        *(.text .text.*)\n    }\n\n    .rodata : ALIGN(4K) {\n        *(.rodata .rodata.*)\n    }\n\n    .data : ALIGN(4K) {\n        *(.data .data.*)\n    }\n\n    .bss : ALIGN(4K) {\n        *(COMMON)\n        *(.bss .bss.*)\n    }\n\n    __kernel_end = .;\n\n    /DISCARD/ : {\n        *(.comment)\n        *(.eh_frame)\n        *(.note .note.*)\n    }\n}",
+        "runnable": false
+      },
+      "practical": {
+        "title": "Read the map",
+        "body": "<p>This code is a linker script, not a C++ program, so it is shown for reading rather than execution. It places the kernel at 1 MiB, exports start and end markers, and discards exception metadata that freestanding code does not use.</p>",
+        "task": "Explain why <code>__kernel_start</code> and <code>__kernel_end</code> are useful to a physical memory allocator. Then add an 8-byte alignment directive to <code>.bss</code> and note where it goes.",
+        "hint": "The allocator must mark the physical frames occupied by the kernel as used; the exported symbols tell it exactly which address range to reserve."
+      },
+      "checks": [
+        {
+          "q": "What does ENTRY(_start) in a linker script do?",
+          "options": [
+            "Compiles the file named _start",
+            "Records _start as the program entry symbol in the output ELF",
+            "Starts the linker at that line",
+            "Creates a global variable"
+          ],
+          "answer": 1,
+          "why": "ENTRY sets the entry point symbol stored in the ELF header so the bootloader or loader knows where to begin execution."
+        },
+        {
+          "q": "Why do kernel linker scripts usually start sections at 1 MiB?",
+          "options": [
+            "Because C++ pointers are 1 MiB wide",
+            "To avoid low physical memory used by firmware, boot structures and real-mode code",
+            "Because ELF files cannot start at address 0",
+            "To make the kernel run faster"
+          ],
+          "answer": 1,
+          "why": "Low memory below 1 MiB is cluttered with firmware data, real-mode IVT/BIOS areas and boot structures, so kernels traditionally load at 1 MiB."
+        }
+      ],
+      "summaryPoints": [
+        "Kernel builds use a cross-compiler or freestanding flags such as -ffreestanding -nostdlib -mno-red-zone.",
+        "The linker script sets the entry symbol, load address and layout of .text, .rodata, .data and .bss.",
+        "Exported linker symbols like __kernel_start help the kernel reserve its own physical memory.",
+        "Higher-half kernels need careful matching of linker addresses, page tables and the boot transition."
+      ]
+    },
+    {
+      "id": "s7-l8",
+      "title": "Interrupts and Exceptions",
+      "minutes": 17,
+      "summary": "Learn how x86_64 notifies the kernel about faults, hardware events and system calls, and how interrupt handlers save and restore CPU state.",
+      "objectives": [
+        "Distinguish exceptions, hardware interrupts and software interrupts with examples of each.",
+        "Describe the structure of an x86_64 IDT gate and the interrupt entry path.",
+        "Explain why interrupt handlers must be short and why the stack must be aligned."
+      ],
+      "sections": [
+        {
+          "title": "Three ways control is diverted",
+          "body": "<p>The CPU normally executes instructions one after another, but three events can divert it. <b>Exceptions</b> are synchronous and caused by the instruction being executed: a page fault, a divide-by-zero, an invalid opcode, or a debug breakpoint. <b>Hardware interrupts</b> are asynchronous external signals from devices such as the timer, keyboard or network card, delivered through an interrupt controller (the legacy 8259 PIC or the modern local APIC). <b>Software interrupts</b> are requested deliberately by an instruction, like the legacy <code>int 0x80</code> syscall gate.</p><p>All three arrive through the same mechanism: the CPU looks up a vector number in the <b>Interrupt Descriptor Table (IDT)</b> and transfers control to the handler.</p>"
+        },
+        {
+          "title": "The IDT and gate descriptors",
+          "body": "<p>x86_64 has 256 vectors. Vectors 0-31 are reserved for CPU exceptions, 32-255 are available for external interrupts and software use. The IDT is an array of 256 16-byte gate descriptors; each descriptor stores the handler's 64-bit address split into three fields, a segment selector (<code>0x08</code> for the kernel code segment in the standard GDT layout), type and attributes (interrupt gate, trap gate, present, DPL), and an IST index for a dedicated stack if needed.</p><p>The <code>lidt</code> instruction loads the IDT base and limit from a 10-byte descriptor. Before loading it, the kernel must fill every entry - an unset vector that fires causes a double fault, and a broken double fault causes a triple fault, which resets the machine.</p>"
+        },
+        {
+          "title": "What happens when an interrupt fires",
+          "body": "<p>When the CPU accepts an interrupt it pushes the current <code>SS</code>, <code>RSP</code>, <code>RFLAGS</code>, <code>CS</code> and <code>RIP</code> onto the kernel stack, and for some exceptions also pushes an error code. If the privilege level changed it loads <code>RSP</code> from the TSS. It then clears the interrupt flag (for interrupt gates), sets <code>CS:RIP</code> from the IDT entry, and begins executing your handler.</p><p>Your assembly entry stub must save every register it might modify, call a C++ handler, restore the registers, and finish with <code>iretq</code>, which pops RIP, CS, RFLAGS, RSP and SS exactly. The System V ABI requires the stack to be 16-byte aligned before a C++ call; the CPU's pushes and any error code can misalign it, so adjust with padding.</p>"
+        },
+        {
+          "title": "Short handlers, deferred work",
+          "body": "<p>While an interrupt handler runs, the interrupted work is frozen. A slow handler adds latency to every other device and can make the system feel broken. The standard design is to do the minimum in the interrupt handler - acknowledge the device, capture a little data, mark a task as runnable - and defer the rest to a deferred procedure, softirq, tasklet or kernel thread.</p><p>Interrupt handlers also cannot sleep, allocate memory that might block, or acquire locks held by process context without disabling interrupts correctly; otherwise a deadlock or re-entry bug follows. The timer interrupt is special: it drives preemption and timekeeping, so it runs constantly and must be very fast.</p>"
+        }
+      ],
+      "code": {
+        "title": "idt_entry.cpp",
+        "source": "#include <cstdint>\n\n// One 64-bit IDT gate descriptor (interrupt gate).\nstruct IdtEntry {\n    std::uint16_t offsetLow;\n    std::uint16_t selector;\n    std::uint8_t  ist;          // interrupt stack table index (0 = none)\n    std::uint8_t  typeAttr;     // present | DPL | type (0x8E = interrupt gate)\n    std::uint16_t offsetMid;\n    std::uint32_t offsetHigh;\n    std::uint32_t reserved;\n} __attribute__((packed));\n\nstatic_assert(sizeof(IdtEntry) == 16, \"IDT gates are 16 bytes\");\n\nstruct IdtPointer {\n    std::uint16_t limit;\n    std::uint64_t base;\n} __attribute__((packed));\n\n// Example: fill one gate. The real handler address comes from an assembly stub.\ninline void set_gate(IdtEntry &entry, void (*handler)(), std::uint8_t typeAttr = 0x8E)\n{\n    const auto address = reinterpret_cast<std::uint64_t>(handler);\n    entry.offsetLow  = static_cast<std::uint16_t>(address & 0xFFFF);\n    entry.selector   = 0x08; // kernel code segment\n    entry.ist        = 0;\n    entry.typeAttr   = typeAttr;\n    entry.offsetMid  = static_cast<std::uint16_t>((address >> 16) & 0xFFFF);\n    entry.offsetHigh = static_cast<std::uint32_t>(address >> 32);\n    entry.reserved   = 0;\n}\n\n// In a real kernel: alignas(16) IdtEntry idt[256]; and load with:\n//   IdtPointer ptr{sizeof(idt) - 1, reinterpret_cast<std::uint64_t>(idt)};\n//   __asm__ volatile(\"lidt %0\" : : \"m\"(ptr));",
+        "runnable": false
+      },
+      "practical": {
+        "title": "Inspect the gate layout",
+        "body": "<p>This reference code shows how a handler address is split across an IDT descriptor. It cannot run on a hosted desktop because loading an IDT with <code>lidt</code> requires ring 0, but the structure and bit manipulation are exactly what a kernel uses.</p>",
+        "task": "For a handler at address <code>0x00000000FFFF1234</code>, compute the values of <code>offsetLow</code>, <code>offsetMid</code> and <code>offsetHigh</code>. Then explain why the struct must be packed.",
+        "hint": "Take the lowest 16 bits for offsetLow, bits 16-31 for offsetMid, and bits 32-63 for offsetHigh. The <code>reserved</code> field must sit at exactly offset 12, so no compiler padding is allowed."
+      },
+      "checks": [
+        {
+          "q": "Which event is an example of a synchronous exception?",
+          "options": [
+            "Timer interrupt firing",
+            "Page fault caused by a memory access",
+            "Keyboard key press",
+            "Network packet arrival"
+          ],
+          "answer": 1,
+          "why": "A page fault is raised directly by the memory-access instruction and is therefore synchronous."
+        },
+        {
+          "q": "Why should interrupt handlers do as little work as possible?",
+          "options": [
+            "Handlers are written in assembly and cannot call functions",
+            "While a handler runs, other work and interrupts may be delayed",
+            "The CPU cannot save registers twice",
+            "C++ does not allow loops in handlers"
+          ],
+          "answer": 1,
+          "why": "Long handlers increase latency and can block other interrupts or processes; heavy work is deferred."
+        }
+      ],
+      "summaryPoints": [
+        "Exceptions are synchronous CPU faults; hardware interrupts are asynchronous device signals.",
+        "The IDT holds 256 gates; each gate stores a handler address, code selector and attributes.",
+        "On entry the CPU pushes SS, RSP, RFLAGS, CS and RIP; iretq restores them.",
+        "Handlers must save registers, keep the stack 16-byte aligned for C++ calls and finish quickly."
+      ]
+    },
+    {
+      "id": "s7-l9",
+      "title": "Memory Management",
+      "minutes": 17,
+      "summary": "Move from physical frames to virtual address spaces: bitmap and buddy allocators, kernel heaps, demand paging and copy-on-write.",
+      "objectives": [
+        "Explain the difference between physical frames, virtual pages and address spaces.",
+        "Implement and describe a bitmap physical frame allocator.",
+        "Summarise how paging enables kernel heaps, demand paging and copy-on-write."
+      ],
+      "sections": [
+        {
+          "title": "Two layers of memory management",
+          "body": "<p>Virtual memory hides physical RAM behind page tables, so every process sees a private, contiguous-looking address space. To make that work the kernel maintains two kinds of bookkeeping. The <b>physical allocator</b> hands out and reclaims 4 KiB frames of real RAM. The <b>virtual memory manager</b> maps those frames into page tables and decides which virtual pages are valid, readable, writable or executable.</p><p>Keeping these layers separate is powerful: the same physical frame can be mapped into two processes, unmapped and reused elsewhere, or swapped to disk while the virtual address stays the same.</p>"
+        },
+        {
+          "title": "Bitmap allocators",
+          "body": "<p>A <b>bitmap allocator</b> uses one bit per frame: 0 means free, 1 means used. For 4 GiB of RAM (1,048,576 frames of 4 KiB) the bitmap is only 128 KiB. Finding a free frame means scanning for the first zero bit; on a 64-bit machine you scan an array of <code>uint64_t</code> words and skip words that are all ones.</p><p>Allocation with a first-fit scan is O(n) in the worst case, which is fine for a hobby kernel and can be sped up with a cursor hint where the last allocation ended. Freeing is O(1): clear the bit. On boot the kernel starts with every frame marked used, then frees the ranges the firmware memory map reports as available, and reserves the frames occupied by its own image and boot structures.</p>"
+        },
+        {
+          "title": "Kernel heap and virtual memory areas",
+          "body": "<p>Needing to allocate a single byte is common in kernel code, so kernels build a <b>slab or heap allocator</b> on top of pages. The heap allocator grabs blocks of frames from the physical allocator when its pool runs low, then carves them into smaller objects with metadata headers, size classes and free lists. <code>new</code> and <code>delete</code> for the kernel are wired to this allocator.</p><p>Virtual memory areas describe what a range of virtual addresses means: a mapping of an ELF segment, an anonymous allocation like <code>malloc</code> uses, a memory-mapped file, or a shared memory region. When the CPU touches a virtual address with no valid translation, a page fault arrives; the kernel checks the address against the process's areas and either supplies a frame (demand paging), performs copy-on-write, or delivers a segmentation fault to the process.</p>"
+        },
+        {
+          "title": "Copy-on-write and reclaim",
+          "body": "<p><b>Copy-on-write</b> lets <code>fork()</code> be cheap: parent and child page tables point to the same physical frames, all marked read-only. When either side writes, the page fault handler copies the frame into a new one and marks it writable for the writer. That turns one expensive copy into zero copies for pages that are never modified.</p><p>When RAM gets full the kernel must reclaim frames: writing dirty file-backed pages back to storage, dropping clean caches, swapping out anonymous pages, or invoking the out-of-memory killer. Getting reclamation right is one of the hardest parts of a real kernel, because it interacts with interrupts, locking and the allocator itself.</p>"
+        }
+      ],
+      "code": {
+        "title": "bitmap_allocator.cpp",
+        "source": "#include <cstddef>\n#include <cstdint>\n#include <iostream>\n#include <vector>\n\nclass BitmapAllocator {\npublic:\n    explicit BitmapAllocator(std::size_t frameCount)\n        : m_bits((frameCount + 63) / 64, 0), m_frameCount(frameCount) {}\n\n    // Returns the first free frame, or m_frameCount if none is free.\n    std::size_t allocate()\n    {\n        for (std::size_t word = 0; word < m_bits.size(); ++word) {\n            if (m_bits[word] == ~std::uint64_t{0})\n                continue;\n            for (std::size_t bit = 0; bit < 64; ++bit) {\n                const std::size_t frame = word * 64 + bit;\n                if (frame >= m_frameCount)\n                    return m_frameCount;\n                const std::uint64_t mask = std::uint64_t{1} << bit;\n                if ((m_bits[word] & mask) == 0) {\n                    m_bits[word] |= mask;\n                    return frame;\n                }\n            }\n        }\n        return m_frameCount;\n    }\n\n    void release(std::size_t frame)\n    {\n        if (frame < m_frameCount)\n            m_bits[frame / 64] &= ~(std::uint64_t{1} << (frame % 64));\n    }\n\n    std::size_t used() const\n    {\n        std::size_t count = 0;\n        for (std::uint64_t word : m_bits)\n            while (word != 0) {\n                word &= word - 1; // clear the lowest set bit\n                ++count;\n            }\n        return count;\n    }\n\nprivate:\n    std::vector<std::uint64_t> m_bits;\n    std::size_t m_frameCount;\n};\n\nint main()\n{\n    BitmapAllocator frames(130);\n    std::cout << \"allocated frames:\";\n    for (int i = 0; i < 5; ++i)\n        std::cout << ' ' << frames.allocate();\n    std::cout << \"\\nused: \" << frames.used() << '\\n';\n\n    frames.release(1);\n    frames.release(3);\n    std::cout << \"after freeing 1 and 3, next = \" << frames.allocate()\n              << \", then \" << frames.allocate() << '\\n';\n    std::cout << \"used: \" << frames.used() << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Allocate and free frames",
+        "body": "<p>The allocator hands out the lowest-numbered free frames and reuses holes left by <code>release</code>. The <code>used()</code> function uses the classic <code>word &amp;= word - 1</code> trick to count set bits one at a time.</p>",
+        "task": "Run the program and predict the output. Then modify <code>main</code> to release frame 0 and allocate three more frames, checking that the first two allocations return 0 and 1 and the third returns 5.",
+        "hint": "After the initial five allocations, frames 0-4 are used. Freeing 1 and 3 then reallocating fills those holes; freeing 0 makes it the lowest free frame."
+      },
+      "checks": [
+        {
+          "q": "What does one bit in a physical frame bitmap represent?",
+          "options": [
+            "One byte of RAM",
+            "Whether one page-sized physical frame is allocated",
+            "One process",
+            "One page-table level"
+          ],
+          "answer": 1,
+          "why": "Each bit tracks a single 4 KiB physical frame: 1 for used, 0 for free."
+        },
+        {
+          "q": "What is demand paging?",
+          "options": [
+            "Allocating all memory at process start",
+            "Mapping a virtual page only when it is first accessed and faulted in",
+            "Swapping the entire kernel to disk",
+            "Increasing RAM clock speed"
+          ],
+          "answer": 1,
+          "why": "Pages are mapped lazily; the first access raises a page fault and the kernel provides a frame then."
+        }
+      ],
+      "summaryPoints": [
+        "Physical frame allocators manage real 4 KiB pages; virtual memory managers map them into address spaces.",
+        "A bitmap allocator needs one bit per frame and finds free frames by scanning for zero bits.",
+        "Kernel heaps and allocators like new/delete are built on top of physical pages.",
+        "Page faults drive demand paging, copy-on-write and memory reclamation."
+      ]
+    },
+    {
+      "id": "s7-l10",
+      "title": "Hardware Interfaces",
+      "minutes": 16,
+      "summary": "See how a kernel talks to devices through memory-mapped I/O, port I/O, PCI enumeration, DMA and interrupt-driven drivers.",
+      "objectives": [
+        "Explain memory-mapped I/O and port I/O and when each is used on x86_64.",
+        "Describe how PCI and PCI Express devices are discovered and controlled via configuration space.",
+        "Outline the structure of an interrupt-driven driver using DMA and ring buffers."
+      ],
+      "sections": [
+        {
+          "title": "Memory-mapped I/O versus port I/O",
+          "body": "<p>CPUs have two ways to talk to devices. In <b>memory-mapped I/O (MMIO)</b>, device registers are mapped into the physical address space. A normal load or store to that address is routed by the memory controller to the device instead of RAM. MMIO covers most modern devices - UARTs, NVMe controllers, AHCI, xHCI, virtio and the local APIC - and works with ordinary pointers, though the pointer should be <code>volatile</code>.</p><p><b>Port I/O</b> uses a separate 16-bit I/O address space accessed with the x86 <code>in</code> and <code>out</code> instructions. Legacy devices such as the 8259 PIC, PIT timer, PS/2 keyboard controller and the COM1 serial port use port I/O. Modern kernels prefer MMIO where possible because port instructions are serialising and slow, but every x86_64 kernel still needs a few port accesses during early boot.</p>"
+        },
+        {
+          "title": "PCI configuration space and enumeration",
+          "body": "<p><b>PCI</b> and <b>PCI Express</b> devices each expose a block of <b>configuration space</b> - 256 bytes for PCI, 4 KiB for PCIe - that identifies the vendor, device class and required resources. Firmware usually maps the PCIe ECAM (Enhanced Configuration Access Mechanism) region so configuration space appears at a fixed physical address, letting the kernel read it with MMIO. Legacy PCI uses two port I/O registers at <code>0xCF8</code>/<code>0xCFC</code>.</p><p>Enumeration walks every bus, device and function: reading vendor ID <code>0xFFFF</code> means no device. For each device the kernel reads its <b>BARs</b> (Base Address Registers), which describe the MMIO or I/O port ranges it needs, programmes them during boot, and then binds a driver based on the class code and vendor/device IDs. The class code is what separates a storage controller from a network card or a display adapter.</p>"
+        },
+        {
+          "title": "Interrupt-driven drivers and DMA",
+          "body": "<p>Polling a device in a loop wastes CPU time and hurts latency. An interrupt-driven driver programmes the device to raise an interrupt when something happens: a packet arrives, a command completes, a key is pressed. The kernel routes that interrupt vector to the driver's handler, which acknowledges the device and updates shared state.</p><p>For high throughput, devices use <b>Direct Memory Access (DMA)</b>: the driver gives the device physical addresses of buffers and the device reads or writes RAM without CPU involvement, then raises an interrupt when done. The driver must be careful about cache coherency and ordering (memory barriers) and must never pass virtual addresses to the device - only physical addresses, because the device does not know about the CPU's page tables.</p>"
+        },
+        {
+          "title": "A simple driver pattern",
+          "body": "<p>Most simple drivers fit the same shape: probe the device during enumeration, map its registers, reset it, set up a ring buffer of descriptors in DMA-accessible memory, register an interrupt handler, and expose operations to the rest of the kernel. On shutdown or hot-unplug, stop the device, free the interrupt, unmap the registers and release DMA memory.</p><p>In the code below, the serial port is written through MMIO-style pointers for illustration. Real hardware will vary: always read the datasheet or the virtio specification for a virtual device like QEMU's <code>virtio-console</code> or <code>virtio-net</code>, which are much easier targets for a first driver than physical hardware.</p>"
+        }
+      ],
+      "code": {
+        "title": "uart_mmio.cpp",
+        "source": "#include <cstdint>\n\n// Illustrative UART register layout mapped into MMIO.\n// (A real 16550 UART uses port I/O or a device-tree/ACPI supplied address.)\nstruct UartRegisters {\n    volatile std::uint8_t data;\n    volatile std::uint8_t interruptEnable;\n    volatile std::uint8_t fifoControl;\n    volatile std::uint8_t lineControl;\n    volatile std::uint8_t modemControl;\n    volatile std::uint8_t lineStatus;\n};\n\nvoid uart_put(UartRegisters *uart, char c)\n{\n    while ((uart->lineStatus & 0x20) == 0) {\n        // wait for the transmit holding register to become empty\n    }\n    uart->data = static_cast<std::uint8_t>(c);\n}\n\nvoid uart_puts(UartRegisters *uart, const char *text)\n{\n    while (*text != '\\0')\n        uart_put(uart, *text++);\n}\n\n// Port I/O variant used by the legacy 16550 COM ports on x86_64.\ninline void outb(std::uint16_t port, std::uint8_t value)\n{\n    __asm__ volatile(\"outb %0, %1\" : : \"a\"(value), \"Nd\"(port));\n}\n\ninline std::uint8_t inb(std::uint16_t port)\n{\n    std::uint8_t value;\n    __asm__ volatile(\"inb %1, %0\" : \"=a\"(value) : \"Nd\"(port));\n    return value;\n}",
+        "runnable": false
+      },
+      "practical": {
+        "title": "Map registers, not magic",
+        "body": "<p>This code is not runnable in the Playground because it dereferences device register addresses that only exist inside a kernel. It shows the two access styles: <code>volatile</code> pointers for MMIO and inline assembly for port I/O.</p>",
+        "task": "Pick one common device (PS/2 keyboard, PIT timer, or COM1 serial) and write down which of its registers are accessed by port I/O and which (if any) by MMIO or DMA. Then describe what your interrupt handler would do first when an interrupt arrives.",
+        "hint": "Legacy devices like the keyboard, PIT and COM1 use port I/O; the handler should acknowledge the device, read or write the data register, and defer heavy processing."
+      },
+      "checks": [
+        {
+          "q": "Why is volatile used when accessing MMIO registers?",
+          "options": [
+            "To make accesses atomic across CPUs",
+            "To stop the compiler from eliminating or merging accesses that have hardware side effects",
+            "To convert addresses to physical addresses",
+            "To speed up memory access"
+          ],
+          "answer": 1,
+          "why": "volatile forces each load and store to be emitted, which is required when touching device registers with side effects."
+        },
+        {
+          "q": "What must a driver give a DMA-capable device?",
+          "options": [
+            "Virtual addresses from the current process",
+            "Physical addresses of buffers that are safe for the device to read or write",
+            "A C++ lambda function",
+            "A pointer to the IDT"
+          ],
+          "answer": 1,
+          "why": "Devices perform DMA using physical addresses; the driver must pass physical addresses of suitable buffers."
+        }
+      ],
+      "summaryPoints": [
+        "MMIO maps device registers into memory; port I/O uses the separate x86 in/out address space.",
+        "PCI/PCIe devices are discovered through configuration space and driven via their BARs and class codes.",
+        "Interrupt-driven drivers avoid busy polling and use DMA for bulk data transfer.",
+        "volatile and memory barriers are required for safe device register access."
+      ]
+    }
+  ]
+}

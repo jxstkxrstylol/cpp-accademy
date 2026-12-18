@@ -1,0 +1,499 @@
+{
+  "id": "stage2",
+  "number": 2,
+  "title": "Functions and Data",
+  "icon": "layers",
+  "color": "#3ED6A3",
+  "subtitle": "Organise programs with functions, containers and your own data types.",
+  "description": "Learn to break problems into functions and to store collections of data with arrays, strings, vectors, structs and enums.",
+  "lessons": [
+    {
+      "id": "s2-l1",
+      "title": "Functions",
+      "minutes": 11,
+      "summary": "Break programs into named, reusable units that each do one job well.",
+      "objectives": [
+        "Declare, define and call your own functions.",
+        "Explain the difference between a declaration and a definition.",
+        "Use functions to remove duplication and make code easier to test."
+      ],
+      "sections": [
+        {
+          "title": "Named building blocks",
+          "body": "<p>A function is a named block of code with inputs (parameters) and an optional output (return value). Instead of writing the same five lines in three places, you write them once and <i>call</i> the function. This is the first tool for managing complexity, and it is how you will eventually structure a kernel into clear subsystems such as serial output, memory allocation and interrupt handling.</p><p>A <b>declaration</b> (prototype) tells the compiler the function's name, parameter types and return type, ending with a semicolon. A <b>definition</b> provides the body. You can declare a function in a header and define it in a source file, which is how larger C++ projects are organised.</p>"
+        },
+        {
+          "title": "void and early returns",
+          "body": "<p>A function that returns nothing has return type <code>void</code>. A function that returns a value ends with <code>return expression;</code>, and <code>return</code> can appear early to handle a special case. Calling a function passes control to its body; when the function returns, execution continues exactly where the call happened.</p>"
+        }
+      ],
+      "code": {
+        "title": "functions.cpp",
+        "source": "#include <iostream>\n#include <string_view>\n\nint square(int value)\n{\n    return value * value;\n}\n\nvoid printBanner(std::string_view title)\n{\n    std::cout << \"=== \" << title << \" ===\\n\";\n}\n\nbool isPositive(int value)\n{\n    return value > 0;\n}\n\nint main()\n{\n    printBanner(\"Squares\");\n    for (int i = 1; i <= 4; ++i)\n        std::cout << i << \" squared is \" << square(i) << '\\n';\n\n    std::cout << \"isPositive(-3) = \" << std::boolalpha << isPositive(-3) << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Factor out repetition",
+        "body": "<p>Good functions are short, focused and named after what they do.</p>",
+        "task": "Write a function bool isEven(int value) and use it in a loop to print the even numbers from 0 to 10.",
+        "hint": "A number is even when value % 2 == 0. Call isEven from inside main's loop."
+      },
+      "checks": [
+        {
+          "q": "Which of these is a function declaration?",
+          "options": [
+            "int add(int a, int b) { return a + b; }",
+            "int add(int a, int b);",
+            "add(2, 3);",
+            "return a + b;"
+          ],
+          "answer": 1,
+          "why": "A declaration ends with a semicolon and has no body; a definition supplies the body."
+        },
+        {
+          "q": "What does a void function return?",
+          "options": [
+            "Always 0",
+            "Nothing",
+            "A bool",
+            "It cannot be called"
+          ],
+          "answer": 1,
+          "why": "void means the function produces no return value."
+        }
+      ],
+      "summaryPoints": [
+        "Functions package logic behind a name and remove duplication.",
+        "Declarations describe a function; definitions provide its body.",
+        "void functions perform actions without returning a value."
+      ]
+    },
+    {
+      "id": "s2-l2",
+      "title": "Parameters and Return Values",
+      "minutes": 12,
+      "summary": "Control how data flows into functions and back out again.",
+      "objectives": [
+        "Choose between pass-by-value, pass-by-reference and const reference.",
+        "Explain what a return value can and cannot do.",
+        "Use default arguments and function overloading."
+      ],
+      "sections": [
+        {
+          "title": "Copies, references and const references",
+          "body": "<p>By default, parameters are passed <b>by value</b>: the function receives a copy, so changing it does not affect the caller. For small types like <code>int</code> or <code>double</code>, copying is cheap and safe. For large objects such as strings and vectors, copying is wasteful, so pass <code>const T&amp;</code> — a reference that cannot be modified. When the function must modify the caller's variable, pass a non-const reference <code>T&amp;</code>.</p><p>A function has exactly one return value (though that value can be a struct containing several fields). Returning by value is efficient in modern C++ thanks to copy elision and move semantics, which you will study in Stage 4.</p>"
+        },
+        {
+          "title": "Defaults and overloading",
+          "body": "<p>Default arguments supply a value when the caller omits one: <code>void greet(std::string_view name, int times = 1)</code>. <b>Function overloading</b> lets several functions share a name as long as their parameter lists differ; the compiler picks the right one from the argument types. Use overloading when the operations mean the same thing, not to hide unrelated behaviour.</p>"
+        }
+      ],
+      "code": {
+        "title": "parameters.cpp",
+        "source": "#include <iostream>\n#include <string>\n\nvoid addBonus(int score)          // by value: caller unchanged\n{\n    score += 10;\n}\n\nvoid addBonusTo(int& score)       // by reference: caller changed\n{\n    score += 10;\n}\n\nvoid report(const std::string& name, int score, int bonus = 0)\n{\n    std::cout << name << \": \" << score + bonus << '\\n';\n}\n\nint maxOf(int a, int b) { return a > b ? a : b; }\ndouble maxOf(double a, double b) { return a > b ? a : b; }\n\nint main()\n{\n    int score = 50;\n    addBonus(score);\n    std::cout << \"after addBonus: \" << score << '\\n';      // 50\n    addBonusTo(score);\n    std::cout << \"after addBonusTo: \" << score << '\\n';    // 60\n    report(\"Ada\", score);\n    report(\"Ada\", score, 5);\n    std::cout << maxOf(3, 7) << ' ' << maxOf(2.5, 1.5) << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Discount by reference",
+        "body": "<p>When a function's job is to update an existing value, a reference parameter makes that intent explicit at the call site.</p>",
+        "task": "Implement void applyDiscount(double& price, double percent) that reduces price by percent. Call it once in main and print the result.",
+        "hint": "price -= price * percent / 100.0; then call applyDiscount(price, 20)."
+      },
+      "checks": [
+        {
+          "q": "What does this program print? void f(int x) { x = 9; } int main() { int a = 1; f(a); std::cout << a; }",
+          "options": [
+            "9",
+            "1",
+            "0",
+            "compile error"
+          ],
+          "answer": 1,
+          "why": "The parameter is passed by value, so f changes only its local copy."
+        },
+        {
+          "q": "Why is const std::string& commonly used for string parameters?",
+          "options": [
+            "It lets the function modify the caller's string",
+            "It avoids a copy while promising not to modify the argument",
+            "It converts the string to a C string",
+            "It makes the function run at compile time"
+          ],
+          "answer": 1,
+          "why": "A const reference gives cheap access to the caller's object without allowing modification."
+        }
+      ],
+      "summaryPoints": [
+        "Pass by value for small inputs that should not affect the caller.",
+        "Use T& to modify the caller's object and const T& to read it cheaply.",
+        "Overloading selects a function by its parameter types."
+      ]
+    },
+    {
+      "id": "s2-l3",
+      "title": "Scope and Lifetime Basics",
+      "minutes": 11,
+      "summary": "Know where a name is visible and how long a variable exists.",
+      "objectives": [
+        "Predict name lookup and shadowing in nested blocks.",
+        "Explain the lifetime of local, static local and global variables.",
+        "Avoid relying on global mutable state."
+      ],
+      "sections": [
+        {
+          "title": "Blocks and visibility",
+          "body": "<p>A name is visible from the point of declaration to the end of the block that contains it. A nested block can declare a new variable with the same name, which <b>shadows</b> the outer one; the outer variable still exists, it is simply hidden until the inner block ends. Every set of braces introduces a block scope.</p><p>Local variables are created when execution reaches their declaration and destroyed when their block exits. This is the foundation of RAII: objects can clean up after themselves automatically at the end of a scope.</p>"
+        },
+        {
+          "title": "static locals and globals",
+          "body": "<p>A <code>static</code> local variable is initialised once and keeps its value between calls, while remaining invisible outside its function. Global variables are visible to the whole program and make code harder to reason about, especially in a kernel where multiple execution contexts can touch the same memory. Prefer passing values explicitly; use globals only for genuinely global resources.</p>"
+        }
+      ],
+      "code": {
+        "title": "scope.cpp",
+        "source": "#include <iostream>\n\nint nextId()\n{\n    static int counter = 0;   // initialised once, persists across calls\n    return ++counter;\n}\n\nint main()\n{\n    int value = 10;\n    std::cout << \"outer value = \" << value << '\\n';\n    {\n        int value = 99;       // shadows the outer variable\n        std::cout << \"inner value = \" << value << '\\n';\n    }\n    std::cout << \"outer value = \" << value << '\\n';\n\n    std::cout << \"ids: \" << nextId() << ' ' << nextId() << ' ' << nextId() << '\\n';\n    for (int value = 0; value < 2; ++value)\n        std::cout << \"loop value = \" << value << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Trace the shadows",
+        "body": "<p>Before you run this, write down what you expect each line to print.</p>",
+        "task": "Copy the example into the Playground and predict its output in a comment before running it. Then add a third nested block and see which value is visible.",
+        "hint": "The inner declaration hides the outer one only inside its own braces. The static counter is unaffected by shadowing."
+      },
+      "checks": [
+        {
+          "q": "What is printed first by the example?",
+          "options": [
+            "99",
+            "10",
+            "0",
+            "nothing"
+          ],
+          "answer": 1,
+          "why": "Before the inner block, value refers to the outer variable holding 10."
+        },
+        {
+          "q": "How many times is counter initialised in nextId()?",
+          "options": [
+            "Once per call",
+            "Once for the whole program",
+            "Never",
+            "Once per loop iteration"
+          ],
+          "answer": 1,
+          "why": "A static local is initialised exactly once, the first time control passes through its declaration."
+        }
+      ],
+      "summaryPoints": [
+        "Names are visible within their block and can be shadowed by inner blocks.",
+        "Local variables die at the end of their block; static locals persist.",
+        "Avoid mutable globals; pass state explicitly."
+      ]
+    },
+    {
+      "id": "s2-l4",
+      "title": "Arrays",
+      "minutes": 13,
+      "summary": "Store many values of the same type contiguously and index them with confidence.",
+      "objectives": [
+        "Declare std::array and built-in arrays.",
+        "Access elements with zero-based indexing and range-for.",
+        "Explain why an out-of-bounds write is dangerous."
+      ],
+      "sections": [
+        {
+          "title": "Contiguous storage",
+          "body": "<p>An array is a fixed number of elements of one type stored next to each other in memory. The modern choice is <code>std::array&lt;T, N&gt;</code>, which knows its size and behaves like a container. Built-in arrays like <code>int a[5]</code> still appear in low-level code and in the System V ABI, so you must recognise them.</p><p>Indexing starts at zero: the valid indices of an array with five elements are 0 to 4. There is no automatic bounds check. Reading or writing past the end is <b>undefined behaviour</b> — it might crash, corrupt another variable, or silently seem to work.</p>"
+        },
+        {
+          "title": "Iterating safely",
+          "body": "<p><code>std::array</code> provides <code>.size()</code> and works with range-based <code>for</code>: <code>for (int value : values)</code>. To modify elements through the loop variable, write <code>for (int&amp; value : values)</code>. Use <code>values.at(i)</code> when you want a guaranteed bounds check, and <code>values[i]</code> when you have already proven the index is valid.</p>"
+        }
+      ],
+      "code": {
+        "title": "arrays.cpp",
+        "source": "#include <array>\n#include <iostream>\n\nint main()\n{\n    std::array<int, 5> scores{72, 88, 95, 60, 79};\n    std::cout << \"count = \" << scores.size() << '\\n';\n\n    int total = 0;\n    int best = scores[0];\n    for (int score : scores) {\n        total += score;\n        if (score > best)\n            best = score;\n    }\n    std::cout << \"total = \" << total << \", best = \" << best << '\\n';\n\n    for (int& score : scores)\n        score += 5;               // modify through a reference\n\n    std::cout << \"curved:\";\n    for (int score : scores)\n        std::cout << ' ' << score;\n    std::cout << '\\n';\n    std::cout << \"last = \" << scores.at(4) << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Find the range",
+        "body": "<p>Think of the array as a row of numbered boxes in memory.</p>",
+        "task": "Create a std::array of six temperatures, print the minimum, maximum and average, then raise every temperature by 1.5 using a reference loop.",
+        "hint": "Use double for the average. best/worst start as the first element, then compare each element in a range-for loop."
+      },
+      "checks": [
+        {
+          "q": "What is the last valid index of std::array<int, 5> a?",
+          "options": [
+            "5",
+            "4",
+            "6",
+            "0"
+          ],
+          "answer": 1,
+          "why": "With five elements, valid indices are 0 through 4."
+        },
+        {
+          "q": "What happens if you write a[7] = 1; on a five-element array?",
+          "options": [
+            "The compiler always rejects it",
+            "The array grows automatically",
+            "Undefined behaviour: memory outside the array is overwritten",
+            "It writes to index 5 instead"
+          ],
+          "answer": 2,
+          "why": "C++ does not bounds-check operator[]; writing out of bounds is undefined behaviour."
+        }
+      ],
+      "summaryPoints": [
+        "Arrays store a fixed number of same-type elements contiguously.",
+        "std::array knows its size; indices run from 0 to size-1.",
+        "Out-of-bounds access is undefined behaviour, so prove indices before using []."
+      ]
+    },
+    {
+      "id": "s2-l5",
+      "title": "Strings",
+      "minutes": 13,
+      "summary": "Work with text using std::string and its rich set of operations.",
+      "objectives": [
+        "Create, compare and concatenate std::string objects.",
+        "Search and extract substrings.",
+        "Read whole lines and understand std::string_view."
+      ],
+      "sections": [
+        {
+          "title": "Text as an object",
+          "body": "<p><code>std::string</code> manages a dynamic buffer of characters and knows its length. You can concatenate with <code>+</code> or <code>+=</code>, ask for <code>.size()</code> or <code>.empty()</code>, access characters with <code>[]</code>, and compare with <code>==</code>. Unlike a raw <code>char*</code>, a <code>std::string</code> owns its memory and frees it automatically.</p><p><code>find</code> returns the position of a substring or <code>std::string::npos</code> if it is not found. <code>substr(start, count)</code> returns a copy of part of the string. Remember that positions are zero-based and <code>count</code> may be omitted to take everything to the end.</p>"
+        },
+        {
+          "title": "Reading text safely",
+          "body": "<p>Use <code>std::getline(std::cin, line)</code> to read a full line including spaces. When a function only needs to read a string and not keep it, <code>std::string_view</code> provides a cheap non-owning view into existing characters. Never return a <code>string_view</code> that points at a local string: it will dangle once the string is destroyed.</p>"
+        }
+      ],
+      "code": {
+        "title": "strings.cpp",
+        "source": "#include <iostream>\n#include <string>\n#include <string_view>\n\nstd::size_t countVowels(std::string_view text)\n{\n    std::size_t count = 0;\n    for (char c : text) {\n        switch (c) {\n        case 'a': case 'e': case 'i': case 'o': case 'u':\n        case 'A': case 'E': case 'I': case 'O': case 'U':\n            ++count;\n            break;\n        default:\n            break;\n        }\n    }\n    return count;\n}\n\nint main()\n{\n    std::string sentence = \"C++ gives you direct control\";\n    std::cout << \"length = \" << sentence.size() << '\\n';\n    std::cout << \"first word = \" << sentence.substr(0, 3) << '\\n';\n\n    const auto pos = sentence.find(\"direct\");\n    if (pos != std::string::npos)\n        std::cout << \"found at index \" << pos << '\\n';\n\n    sentence += \" over memory.\";\n    std::cout << sentence << '\\n';\n    std::cout << \"vowels = \" << countVowels(sentence) << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Reverse and inspect",
+        "body": "<p>Strings are sequences of characters, so loops can walk them from either end.</p>",
+        "task": "Write a program that reads one line with getline and prints the line reversed, then prints how many times the letter 'e' appears.",
+        "hint": "Build the reversed string with a loop from text.size() down to 0, or use std::string reversed(text.rbegin(), text.rend())."
+      },
+      "checks": [
+        {
+          "q": "What does std::string(\"kernel\").substr(1, 3) return?",
+          "options": [
+            "\"ker\"",
+            "\"ern\"",
+            "\"nel\"",
+            "\"ernel\""
+          ],
+          "answer": 1,
+          "why": "Starting at index 1 ('e') and taking 3 characters gives \"ern\"."
+        },
+        {
+          "q": "What does find return when a substring is absent?",
+          "options": [
+            "0",
+            "-1",
+            "std::string::npos",
+            "an empty string"
+          ],
+          "answer": 2,
+          "why": "find returns std::string::npos when no match exists; always compare against it."
+        }
+      ],
+      "summaryPoints": [
+        "std::string owns and manages a dynamic character buffer.",
+        "find returns npos when not found; substr extracts copies.",
+        "string_view is a cheap non-owning read-only view; watch its lifetime."
+      ]
+    },
+    {
+      "id": "s2-l6",
+      "title": "Vectors",
+      "minutes": 14,
+      "summary": "Use std::vector for arrays whose size can grow at runtime.",
+      "objectives": [
+        "Create vectors and add or remove elements.",
+        "Explain size versus capacity and why reallocation invalidates references.",
+        "Iterate, sum and erase elements safely."
+      ],
+      "sections": [
+        {
+          "title": "Dynamic contiguous arrays",
+          "body": "<p><code>std::vector&lt;T&gt;</code> is a contiguous, resizable array. <code>push_back</code> appends an element, <code>pop_back</code> removes the last, and <code>.size()</code> reports how many elements exist. Elements live in one contiguous block on the heap, so indexing is fast and iteration is cache-friendly.</p><p>To avoid reallocating on every append, a vector keeps a <b>capacity</b> larger than its size. When size reaches capacity, it allocates a bigger block, moves the elements, and frees the old block. This is why references, pointers and iterators into a vector can become invalid after an operation that grows it.</p>"
+        },
+        {
+          "title": "Growing, erasing and reserving",
+          "body": "<p><code>reserve(n)</code> pre-allocates space when you know roughly how many elements you will store. Removing from the middle with <code>erase</code> shifts every later element one slot left, which costs linear time; removing from the end is constant time. Use range-based for loops to read all elements without worrying about indices.</p>"
+        }
+      ],
+      "code": {
+        "title": "vectors.cpp",
+        "source": "#include <iostream>\n#include <vector>\n\nint main()\n{\n    std::vector<int> values;\n    values.reserve(8);\n    for (int n : {4, 8, 15, 16, 23, 42})\n        values.push_back(n);\n\n    std::cout << \"size = \" << values.size() << \", capacity = \" << values.capacity() << '\\n';\n\n    int total = 0;\n    for (int value : values)\n        total += value;\n    const double mean = static_cast<double>(total) / static_cast<double>(values.size());\n    std::cout << \"sum = \" << total << \", mean = \" << mean << '\\n';\n\n    for (int& value : values)\n        if (value % 2 == 0)\n            value /= 2;\n\n    std::cout << \"halved evens:\";\n    for (int value : values)\n        std::cout << ' ' << value;\n    std::cout << '\\n';\n\n    values.pop_back();\n    std::cout << \"after pop_back size = \" << values.size() << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Running statistics",
+        "body": "<p>Vectors are the default container for sequences whose length is unknown in advance.</p>",
+        "task": "Read integers from standard input until -1 is entered. Store them in a vector, then print the count, sum and largest value.",
+        "hint": "Use a while (std::cin >> value && value != -1) loop with push_back. Track the maximum while reading or in a second loop."
+      },
+      "checks": [
+        {
+          "q": "Which pair of operations changes a vector's size?",
+          "options": [
+            "push_back and pop_back",
+            "reserve and capacity",
+            "size and empty",
+            "front and back"
+          ],
+          "answer": 0,
+          "why": "push_back appends and pop_back removes, changing size. reserve changes capacity only."
+        },
+        {
+          "q": "Why can a reference to a vector element become invalid after push_back?",
+          "options": [
+            "push_back always deletes the vector",
+            "The vector may reallocate its storage and move the elements",
+            "References in C++ are always invalid after one line",
+            "push_back sorts the vector"
+          ],
+          "answer": 1,
+          "why": "Growth may allocate a new block and move elements, leaving old references pointing at freed memory."
+        }
+      ],
+      "summaryPoints": [
+        "std::vector is a resizable contiguous array with size and capacity.",
+        "reserve avoids repeated reallocations; growth invalidates references and iterators.",
+        "push_back/pop_back are constant time at the end; erase in the middle shifts elements."
+      ]
+    },
+    {
+      "id": "s2-l7",
+      "title": "Structs",
+      "minutes": 14,
+      "summary": "Bundle related values into your own composite types.",
+      "objectives": [
+        "Define structs and create objects with aggregate initialisation.",
+        "Access and modify members with the dot operator.",
+        "Pass structs to functions efficiently."
+      ],
+      "sections": [
+        {
+          "title": "Your own data type",
+          "body": "<p>A <code>struct</code> lets you group several named values into one type. Each value is a <b>member</b>, accessed with the dot operator: <code>player.health</code>. Struct members are laid out in memory in declaration order, with padding inserted for alignment, a detail you will measure in Stage 6.</p><p>Aggregate initialisation fills members in order: <code>Player p{\"Ada\", 100, 3};</code>. Prefer this over assigning members one by one, and give members default values when a sensible zero state exists. Pass large structs by <code>const&amp;</code> when a function only reads them, and by <code>&amp;</code> when it must modify them.</p>"
+        },
+        {
+          "title": "Behaviour with data",
+          "body": "<p>Structs can also contain member functions. A member function can use the object's members directly, and it knows which object it was called on through the implicit <code>this</code> pointer. In Stage 4 you will see that a struct and a class are almost the same thing in C++; the only default difference is public versus private access.</p>"
+        }
+      ],
+      "code": {
+        "title": "structs.cpp",
+        "source": "#include <iostream>\n#include <string>\n\nstruct Player {\n    std::string name;\n    int health = 100;\n    int level = 1;\n\n    bool isAlive() const { return health > 0; }\n\n    void takeDamage(int amount)\n    {\n        health -= amount;\n        if (health < 0)\n            health = 0;\n    }\n};\n\nvoid printPlayer(const Player& player)\n{\n    std::cout << player.name << \" | hp \" << player.health\n              << \" | level \" << player.level\n              << \" | alive \" << std::boolalpha << player.isAlive() << '\\n';\n}\n\nint main()\n{\n    Player hero{\"Ada\", 100, 3};\n    printPlayer(hero);\n\n    hero.takeDamage(35);\n    hero.level += 1;\n    printPlayer(hero);\n\n    Player goblin{\"Goblin\"};\n    goblin.takeDamage(120);\n    printPlayer(goblin);\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Model a book",
+        "body": "<p>Good structs group data that travels together and give it clear names.</p>",
+        "task": "Define a struct Book with title, author, pages and a bool read. Write a function that prints a one-line summary and a function that marks a book as read. Create two books and print both before and after marking one.",
+        "hint": "Declare struct Book { std::string title; std::string author; int pages = 0; bool read = false; }; Use const Book& for printing and Book& for markAsRead."
+      },
+      "checks": [
+        {
+          "q": "Given struct Point { int x; int y; }; how do you create a point with x=3 and y=4?",
+          "options": [
+            "Point p(3, 4);",
+            "Point p{3, 4};",
+            "Point p = 3, 4;",
+            "p.Point(3, 4);"
+          ],
+          "answer": 1,
+          "why": "Aggregate initialisation with braces initialises members in declaration order."
+        },
+        {
+          "q": "Why pass a large struct as const Player& to a print function?",
+          "options": [
+            "To allow the function to modify it",
+            "To avoid copying while still forbidding modification",
+            "Because structs cannot be passed by value",
+            "To convert it to a pointer automatically"
+          ],
+          "answer": 1,
+          "why": "A const reference avoids a copy and enforces read-only access."
+        }
+      ],
+      "summaryPoints": [
+        "Structs group related data into a single named type.",
+        "Members are accessed with . and initialised in declaration order.",
+        "Pass structs by const& to read and by & to modify."
+      ]
+    },
+    {
+      "id": "s2-l8",
+      "title": "Enumerations",
+      "minutes": 12,
+      "summary": "Give names to a fixed set of values and make invalid states harder to express.",
+      "objectives": [
+        "Compare unscoped enum and scoped enum class.",
+        "Use enums in switch statements and convert them explicitly.",
+        "Choose an underlying type and use std::to_underlying."
+      ],
+      "sections": [
+        {
+          "title": "Named constants with a type",
+          "body": "<p>An enumeration defines a type whose values are a fixed list of named constants. The old unscoped <code>enum</code> leaks its names into the surrounding scope and converts implicitly to integers. The modern <code>enum class</code> keeps names scoped and does not convert implicitly, which prevents accidental comparisons and overload ambiguity.</p><p>You can choose the underlying integer type, for example <code>enum class State : std::uint8_t</code>. This matters for hardware registers and kernel structures where you need exact sizes. C++23 adds <code>std::to_underlying</code>, a clean way to get the integer value of an enumerator without a cast.</p>"
+        },
+        {
+          "title": "Switching on enums",
+          "body": "<p>A <code>switch</code> over an enum class is readable and the compiler can warn if a case is missing when you enable <code>-Wswitch</code>. Always handle every enumerator explicitly or provide a sensible default. Treat enums as a way to make your intent part of the type system: <code>State::Running</code> is far clearer than a magic number 2.</p>"
+        }
+      ],
+      "code": {
+        "title": "enums.cpp",
+        "source": "#include <cstdint>\n#include <iostream>\n#include <utility>\n\nenum class State : std::uint8_t { Idle, Running, Faulted };\n\nconst char* describe(State state)\n{\n    switch (state) {\n    case State::Idle:    return \"idle\";\n    case State::Running: return \"running\";\n    case State::Faulted: return \"faulted\";\n    }\n    return \"unknown\";\n}\n\nint main()\n{\n    State current = State::Running;\n    std::cout << \"state = \" << describe(current) << '\\n';\n    std::cout << \"underlying = \" << static_cast<int>(std::to_underlying(current)) << '\\n';\n\n    current = State::Faulted;\n    if (current == State::Faulted)\n        std::cout << \"system needs attention\\n\";\n\n    std::cout << \"sizeof(State) = \" << sizeof(State) << \" byte\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Directions",
+        "body": "<p>Scoped enums work beautifully with switch statements and never silently turn into integers.</p>",
+        "task": "Define enum class Direction { North, East, South, West }. Write a function turnRight(Direction) that returns the next direction clockwise, and print what happens after turning right twice from North.",
+        "hint": "Switch on the direction and return the next enumerator. Use static_cast or std::to_underlying plus arithmetic only if you handle wraparound with % 4."
+      },
+      "checks": [
+        {
+          "q": "What is the key advantage of enum class over a plain enum?",
+          "options": [
+            "It allows floating-point values",
+            "Its enumerators are scoped and do not convert implicitly to integers",
+            "It can grow at runtime",
+            "It removes the need for a name"
+          ],
+          "answer": 1,
+          "why": "Scoped enums prevent name collisions and accidental integer conversions."
+        },
+        {
+          "q": "What does std::to_underlying(State::Running) return in the example?",
+          "options": [
+            "State::Running",
+            "1 as the underlying integer type",
+            "a string",
+            "it does not compile"
+          ],
+          "answer": 1,
+          "why": "std::to_underlying converts a scoped enum to its underlying integer type."
+        }
+      ],
+      "summaryPoints": [
+        "enum class values are scoped, type-safe and can have a fixed underlying type.",
+        "Switch over every enumerator for clear state handling.",
+        "std::to_underlying (C++23) extracts the integer value cleanly."
+      ]
+    }
+  ]
+}

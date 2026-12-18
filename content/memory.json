@@ -1,0 +1,768 @@
+{
+  "programs": [
+    {
+      "id": "mem-stack-lifetime",
+      "title": "Stack Lifetimes and Scope",
+      "kind": "cells",
+      "description": "Local variables are born when their declaration is reached and die when execution leaves their block.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int outer = 1;\n    {\n        int inner = 2;\n        std::cout << outer + inner << '\\n';\n    }\n    // inner is gone here\n    std::cout << outer << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 5,
+          "caption": "main's frame is created",
+          "detail": "outer is a local int in main's block, stored directly on the stack.",
+          "cells": [
+            {
+              "name": "outer",
+              "type": "int",
+              "value": "1",
+              "address": "0x7ffd5000",
+              "state": "new",
+              "group": "Stack frame: main"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "Enter the inner block",
+          "detail": "inner is pushed on top of the stack in the same frame. Its lifetime is limited to this block.",
+          "cells": [
+            {
+              "name": "outer",
+              "type": "int",
+              "value": "1",
+              "address": "0x7ffd5000",
+              "state": "normal",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "inner",
+              "type": "int",
+              "value": "2",
+              "address": "0x7ffd5004",
+              "state": "new",
+              "group": "Stack frame: main"
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "Use both variables",
+          "detail": "outer + inner = 1 + 2 = 3, which is printed.",
+          "cells": [
+            {
+              "name": "outer",
+              "type": "int",
+              "value": "1",
+              "address": "0x7ffd5000",
+              "state": "active",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "inner",
+              "type": "int",
+              "value": "2",
+              "address": "0x7ffd5004",
+              "state": "active",
+              "group": "Stack frame: main"
+            }
+          ],
+          "output": "3\n"
+        },
+        {
+          "line": 9,
+          "caption": "Leave the inner block",
+          "detail": "inner's lifetime ends at the closing brace. The stack pointer moves back; the bytes are not erased, but accessing them through the name inner is no longer allowed.",
+          "cells": [
+            {
+              "name": "outer",
+              "type": "int",
+              "value": "1",
+              "address": "0x7ffd5000",
+              "state": "normal",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "inner",
+              "type": "int",
+              "value": "out of scope",
+              "address": "0x7ffd5004",
+              "state": "freed",
+              "group": "Stack frame: main"
+            }
+          ]
+        },
+        {
+          "line": 11,
+          "caption": "outer is still alive",
+          "detail": "outer belongs to main's block, so it is unaffected by the inner block ending. The program prints 1.",
+          "cells": [
+            {
+              "name": "outer",
+              "type": "int",
+              "value": "1",
+              "address": "0x7ffd5000",
+              "state": "active",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "inner",
+              "type": "int",
+              "value": "out of scope",
+              "address": "0x7ffd5004",
+              "state": "freed",
+              "group": "Stack frame: main"
+            }
+          ],
+          "output": "3\n1\n"
+        },
+        {
+          "line": 12,
+          "caption": "main returns",
+          "detail": "Both objects are gone once main's stack frame is removed. No heap memory was used at all.",
+          "cells": [
+            {
+              "name": "outer",
+              "type": "int",
+              "value": "destroyed",
+              "address": "0x7ffd5000",
+              "state": "freed",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "inner",
+              "type": "int",
+              "value": "out of scope",
+              "address": "0x7ffd5004",
+              "state": "freed",
+              "group": "Stack frame: main"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mem-pointers-refs",
+      "title": "Pointers and References",
+      "kind": "cells",
+      "description": "A reference is another name for an existing object; a pointer stores its address. Both reach the same memory.",
+      "code": "#include <iostream>\n\nvoid addTen(int& ref)\n{\n    ref += 10;\n}\n\nint main()\n{\n    int score = 50;\n    int& alias = score;\n    int* ptr = &score;\n    addTen(score);\n    *ptr += 5;\n    std::cout << score << ' ' << alias << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 10,
+          "caption": "Create score",
+          "detail": "One int object exists on the stack with the value 50.",
+          "cells": [
+            {
+              "name": "score",
+              "type": "int",
+              "value": "50",
+              "address": "0x7ffd6000",
+              "state": "new",
+              "group": "Stack frame: main"
+            }
+          ]
+        },
+        {
+          "line": 11,
+          "caption": "Bind a reference",
+          "detail": "alias is a reference: it does not copy score. It is simply another name for the same object and must be initialised when created.",
+          "cells": [
+            {
+              "name": "score",
+              "type": "int",
+              "value": "50",
+              "address": "0x7ffd6000",
+              "state": "active",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "alias",
+              "type": "int& (reference)",
+              "value": "50",
+              "address": "0x7ffd6000 (same object)",
+              "state": "new",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            }
+          ]
+        },
+        {
+          "line": 12,
+          "caption": "Store the address in a pointer",
+          "detail": "ptr is its own object holding the address 0x7ffd6000. It can be reassigned later; a reference cannot.",
+          "cells": [
+            {
+              "name": "score",
+              "type": "int",
+              "value": "50",
+              "address": "0x7ffd6000",
+              "state": "active",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "alias",
+              "type": "int& (reference)",
+              "value": "50",
+              "address": "0x7ffd6000 (same object)",
+              "state": "normal",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            },
+            {
+              "name": "ptr",
+              "type": "int*",
+              "value": "0x7ffd6000",
+              "address": "0x7ffd6008",
+              "state": "new",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            }
+          ]
+        },
+        {
+          "line": 5,
+          "caption": "addTen(score): ref += 10",
+          "detail": "ref is bound to score, so the += changes score to 60. alias sees 60 too because it is the same object.",
+          "cells": [
+            {
+              "name": "score",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd6000",
+              "state": "changed",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "alias",
+              "type": "int& (reference)",
+              "value": "60",
+              "address": "0x7ffd6000 (same object)",
+              "state": "changed",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            },
+            {
+              "name": "ptr",
+              "type": "int*",
+              "value": "0x7ffd6000",
+              "address": "0x7ffd6008",
+              "state": "normal",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            }
+          ]
+        },
+        {
+          "line": 14,
+          "caption": "*ptr += 5",
+          "detail": "Dereferencing ptr reaches the same int and adds 5. score becomes 65.",
+          "cells": [
+            {
+              "name": "score",
+              "type": "int",
+              "value": "65",
+              "address": "0x7ffd6000",
+              "state": "changed",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "alias",
+              "type": "int& (reference)",
+              "value": "65",
+              "address": "0x7ffd6000 (same object)",
+              "state": "changed",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            },
+            {
+              "name": "ptr",
+              "type": "int*",
+              "value": "0x7ffd6000",
+              "address": "0x7ffd6008",
+              "state": "active",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            }
+          ]
+        },
+        {
+          "line": 15,
+          "caption": "All three views agree",
+          "detail": "There is still only one int object. score, alias and *ptr all read 65, so the program prints 65 65.",
+          "cells": [
+            {
+              "name": "score",
+              "type": "int",
+              "value": "65",
+              "address": "0x7ffd6000",
+              "state": "active",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "alias",
+              "type": "int& (reference)",
+              "value": "65",
+              "address": "0x7ffd6000 (same object)",
+              "state": "active",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            },
+            {
+              "name": "ptr",
+              "type": "int*",
+              "value": "0x7ffd6000",
+              "address": "0x7ffd6008",
+              "state": "active",
+              "group": "Stack frame: main",
+              "pointsTo": "score"
+            }
+          ],
+          "output": "65 65\n"
+        }
+      ]
+    },
+    {
+      "id": "mem-new-delete",
+      "title": "new, delete and Dangling Pointers",
+      "kind": "cells",
+      "description": "Heap objects live until you delete them. After delete the pointer is left dangling until you reassign it.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int* value = new int(42);\n    std::cout << *value << '\\n';\n    *value = 7;\n    delete value;\n    value = nullptr;\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 5,
+          "caption": "Allocate one int on the heap",
+          "detail": "new int(42) finds space for one int on the heap at 0x55b020, initialises it to 42 and returns that address. The local pointer value stores the address.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int*",
+              "value": "0x55b020",
+              "address": "0x7ffd7000",
+              "state": "new",
+              "group": "Stack frame: main",
+              "pointsTo": "heap int"
+            },
+            {
+              "name": "heap int",
+              "type": "int",
+              "value": "42",
+              "address": "0x55b020",
+              "state": "new",
+              "group": "Heap"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "Read through the pointer",
+          "detail": "Dereferencing *value reads the heap object and prints 42.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int*",
+              "value": "0x55b020",
+              "address": "0x7ffd7000",
+              "state": "active",
+              "group": "Stack frame: main",
+              "pointsTo": "heap int"
+            },
+            {
+              "name": "heap int",
+              "type": "int",
+              "value": "42",
+              "address": "0x55b020",
+              "state": "active",
+              "group": "Heap"
+            }
+          ],
+          "output": "42\n"
+        },
+        {
+          "line": 7,
+          "caption": "Write through the pointer",
+          "detail": "*value = 7 stores 7 in the heap object. The pointer itself does not change.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int*",
+              "value": "0x55b020",
+              "address": "0x7ffd7000",
+              "state": "active",
+              "group": "Stack frame: main",
+              "pointsTo": "heap int"
+            },
+            {
+              "name": "heap int",
+              "type": "int",
+              "value": "7",
+              "address": "0x55b020",
+              "state": "changed",
+              "group": "Heap"
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "delete ends the heap object's lifetime",
+          "detail": "delete releases the heap storage. The pointer variable still exists and still contains 0x55b020, which now points to an object that no longer exists: a dangling pointer.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int*",
+              "value": "0x55b020 (dangling)",
+              "address": "0x7ffd7000",
+              "state": "dangling",
+              "group": "Stack frame: main",
+              "pointsTo": "heap int"
+            },
+            {
+              "name": "heap int",
+              "type": "int",
+              "value": "lifetime ended",
+              "address": "0x55b020",
+              "state": "freed",
+              "group": "Heap"
+            }
+          ]
+        },
+        {
+          "line": 9,
+          "caption": "Replace it with nullptr",
+          "detail": "value = nullptr makes the pointer point to nothing. Checking or deleting a null pointer is safe; using a dangling pointer is undefined behavior.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int*",
+              "value": "nullptr",
+              "address": "0x7ffd7000",
+              "state": "changed",
+              "group": "Stack frame: main"
+            },
+            {
+              "name": "heap int",
+              "type": "int",
+              "value": "lifetime ended",
+              "address": "0x55b020",
+              "state": "freed",
+              "group": "Heap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mem-vector-growth",
+      "title": "How std::vector Grows",
+      "kind": "cells",
+      "description": "A vector keeps a heap buffer, a size and a capacity. When the buffer is full, push_back reallocates a larger one.",
+      "code": "#include <iostream>\n#include <vector>\n\nint main()\n{\n    std::vector<int> v;\n    v.push_back(10);\n    v.push_back(20);\n    v.push_back(30);\n    v.push_back(40);\n    std::cout << v.size() << ' ' << v.capacity() << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 6,
+          "caption": "An empty vector owns no buffer",
+          "detail": "size is the number of elements in use; capacity is the number of elements the current buffer can hold.",
+          "cells": [
+            {
+              "name": "size",
+              "type": "std::size_t",
+              "value": "0",
+              "address": "object v",
+              "state": "new",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "capacity",
+              "type": "std::size_t",
+              "value": "0",
+              "address": "object v",
+              "state": "new",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "nullptr",
+              "address": "object v",
+              "state": "new",
+              "group": "Vector object v (on stack)"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "push_back(10): first allocation",
+          "detail": "There is no buffer yet, so the vector allocates capacity 1 on the heap and stores 10 there.",
+          "cells": [
+            {
+              "name": "size",
+              "type": "std::size_t",
+              "value": "1",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "capacity",
+              "type": "std::size_t",
+              "value": "1",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55c010",
+              "address": "object v",
+              "state": "active",
+              "group": "Vector object v (on stack)",
+              "pointsTo": "v[0]"
+            },
+            {
+              "name": "v[0]",
+              "type": "int",
+              "value": "10",
+              "address": "0x55c010",
+              "state": "new",
+              "group": "Heap buffer"
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "push_back(20): reallocate to capacity 2",
+          "detail": "The buffer is full (size == capacity). The vector allocates a new buffer of 2 ints, copies 10 into it, adds 20, and frees the old buffer. Any pointer into the old buffer is now invalid.",
+          "cells": [
+            {
+              "name": "size",
+              "type": "std::size_t",
+              "value": "2",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "capacity",
+              "type": "std::size_t",
+              "value": "2",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55c020",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)",
+              "pointsTo": "v[0]"
+            },
+            {
+              "name": "v[0]",
+              "type": "int",
+              "value": "10",
+              "address": "0x55c020",
+              "state": "active",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[1]",
+              "type": "int",
+              "value": "20",
+              "address": "0x55c024",
+              "state": "new",
+              "group": "Heap buffer (new address)"
+            }
+          ]
+        },
+        {
+          "line": 9,
+          "caption": "push_back(30): reallocate to capacity 4",
+          "detail": "Growing by doubling gives amortised O(1) push_back: reallocations become rarer as the vector gets bigger.",
+          "cells": [
+            {
+              "name": "size",
+              "type": "std::size_t",
+              "value": "3",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "capacity",
+              "type": "std::size_t",
+              "value": "4",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55c040",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)",
+              "pointsTo": "v[0]"
+            },
+            {
+              "name": "v[0]",
+              "type": "int",
+              "value": "10",
+              "address": "0x55c040",
+              "state": "active",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[1]",
+              "type": "int",
+              "value": "20",
+              "address": "0x55c044",
+              "state": "active",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[2]",
+              "type": "int",
+              "value": "30",
+              "address": "0x55c048",
+              "state": "new",
+              "group": "Heap buffer (new address)"
+            }
+          ]
+        },
+        {
+          "line": 10,
+          "caption": "push_back(40): spare capacity is used",
+          "detail": "size (3) is below capacity (4), so 40 is written into the existing buffer without reallocating. The data pointer stays 0x55c040.",
+          "cells": [
+            {
+              "name": "size",
+              "type": "std::size_t",
+              "value": "4",
+              "address": "object v",
+              "state": "changed",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "capacity",
+              "type": "std::size_t",
+              "value": "4",
+              "address": "object v",
+              "state": "active",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55c040",
+              "address": "object v",
+              "state": "active",
+              "group": "Vector object v (on stack)",
+              "pointsTo": "v[0]"
+            },
+            {
+              "name": "v[0]",
+              "type": "int",
+              "value": "10",
+              "address": "0x55c040",
+              "state": "normal",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[1]",
+              "type": "int",
+              "value": "20",
+              "address": "0x55c044",
+              "state": "normal",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[2]",
+              "type": "int",
+              "value": "30",
+              "address": "0x55c048",
+              "state": "normal",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[3]",
+              "type": "int",
+              "value": "40",
+              "address": "0x55c04c",
+              "state": "new",
+              "group": "Heap buffer (new address)"
+            }
+          ]
+        },
+        {
+          "line": 11,
+          "caption": "Print size and capacity",
+          "detail": "The program prints 4 4. The vector's destructor will free the heap buffer automatically when main ends.",
+          "cells": [
+            {
+              "name": "size",
+              "type": "std::size_t",
+              "value": "4",
+              "address": "object v",
+              "state": "active",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "capacity",
+              "type": "std::size_t",
+              "value": "4",
+              "address": "object v",
+              "state": "active",
+              "group": "Vector object v (on stack)"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55c040",
+              "address": "object v",
+              "state": "active",
+              "group": "Vector object v (on stack)",
+              "pointsTo": "v[0]"
+            },
+            {
+              "name": "v[0]",
+              "type": "int",
+              "value": "10",
+              "address": "0x55c040",
+              "state": "normal",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[1]",
+              "type": "int",
+              "value": "20",
+              "address": "0x55c044",
+              "state": "normal",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[2]",
+              "type": "int",
+              "value": "30",
+              "address": "0x55c048",
+              "state": "normal",
+              "group": "Heap buffer (new address)"
+            },
+            {
+              "name": "v[3]",
+              "type": "int",
+              "value": "40",
+              "address": "0x55c04c",
+              "state": "normal",
+              "group": "Heap buffer (new address)"
+            }
+          ],
+          "output": "4 4\n"
+        }
+      ]
+    }
+  ]
+}

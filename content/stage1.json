@@ -1,0 +1,500 @@
+{
+  "id": "stage1",
+  "number": 1,
+  "title": "C++ Fundamentals",
+  "icon": "rocket",
+  "color": "#6C8CFF",
+  "subtitle": "Start from zero: compile your first program and learn to think in C++.",
+  "description": "No prior programming experience is assumed. You will learn how compilation works, how to store and transform data, and how to control program flow.",
+  "lessons": [
+    {
+      "id": "s1-l1",
+      "title": "What C++ Is",
+      "minutes": 10,
+      "summary": "Meet the language that sits close to the metal while still giving you powerful abstractions.",
+      "objectives": [
+        "Explain what C++ is and how a C++ program becomes a running process.",
+        "Describe why C++ is a practical language for operating-system work.",
+        "Recognise the trade-off between control and safety that shapes modern C++."
+      ],
+      "sections": [
+        {
+          "title": "A language between you and the machine",
+          "body": "<p>C++ is a <b>compiled, statically typed</b> programming language created by Bjarne Stroustrup. You write source code in text files, a compiler translates it into machine code for your CPU, and the operating system loads that machine code as a process. Nothing interprets your program while it runs, so there is no hidden runtime slowing it down.</p><p>C++ is <i>multi-paradigm</i>: you can write procedural code, organise data into classes, use generic templates, and even write low-level code that talks directly to memory and hardware. Its guiding principle is <b>zero-cost abstraction</b> — a well-designed C++ abstraction should cost no more than hand-written low-level code.</p>"
+        },
+        {
+          "title": "Why C++ for an operating system",
+          "body": "<p>An OS kernel needs total control: it owns physical memory, programs the CPU, and talks to devices. A garbage collector would pause the kernel at unpredictable times, so kernels manage memory explicitly. C++ lets you do exactly that, while still offering classes, templates, and RAII to keep a 6,000-line kernel manageable.</p><p>Later you will meet <b>freestanding C++</b>: C++ compiled without the standard library or OS support, which is how kernels are written. Everything you learn here builds towards that skill.</p>"
+        }
+      ],
+      "code": {
+        "title": "hello.cpp",
+        "source": "#include <iostream>\n\nint main()\n{\n    std::cout << \"Hello from C++23!\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Read it, then run it",
+        "body": "<p>This first program prints one line and exits. Open it in the Playground, compile it, and run it. Notice the button status: the compiler is invoked with <code>-std=c++23</code> and the program runs inside a sandbox.</p>",
+        "task": "In the Playground, compile and run the example. Then change the message to include your own name and run it again.",
+        "hint": "Edit only the text between the double quotes on the std::cout line. Keep the semicolon at the end."
+      },
+      "checks": [
+        {
+          "q": "Which statement best describes C++?",
+          "options": [
+            "An interpreted language that runs inside a web browser",
+            "A compiled language that gives direct control over memory",
+            "A database query language",
+            "A visual design tool for phone apps"
+          ],
+          "answer": 1,
+          "why": "C++ source is translated ahead of time into machine code and gives the programmer explicit control over memory."
+        },
+        {
+          "q": "Why is C++ a good fit for kernels?",
+          "options": [
+            "It requires a garbage collector to free memory",
+            "It can run without a standard library or operating-system runtime",
+            "It only compiles on Windows",
+            "It forbids pointers and manual memory access"
+          ],
+          "answer": 1,
+          "why": "Freestanding C++ needs no hosted runtime, and it allows direct hardware and memory access."
+        }
+      ],
+      "summaryPoints": [
+        "C++ is compiled to machine code and statically typed.",
+        "It gives direct control over memory and hardware while supporting high-level abstractions.",
+        "Freestanding C++ is the subset used for kernels and embedded systems."
+      ]
+    },
+    {
+      "id": "s1-l2",
+      "title": "Compilers and Compilation",
+      "minutes": 12,
+      "summary": "Understand the four stages that turn the text you type into an executable program.",
+      "objectives": [
+        "Name the four stages of compilation and what each one does.",
+        "Invoke g++ with the flags this course uses and explain them.",
+        "Distinguish compiler errors from compiler warnings."
+      ],
+      "sections": [
+        {
+          "title": "From source to executable",
+          "body": "<p>Compilation happens in four stages. <b>Preprocessing</b> handles lines starting with <code>#</code>, such as <code>#include &lt;iostream&gt;</code>, by pasting in header files. <b>Compilation</b> translates each source file into assembly, and the <b>assembler</b> turns that into an object file containing machine code. Finally the <b>linker</b> combines your object files with libraries to produce an executable.</p><p>With GCC, one command, <code>g++</code>, drives all four stages:</p><ul><li><code>-std=c++23</code> selects the C++23 standard. This course requires it.</li><li><code>-Wall -Wextra</code> turns on helpful warnings.</li><li><code>-O2</code> asks the compiler to optimise.</li><li><code>-o hello</code> names the output file.</li></ul>"
+        },
+        {
+          "title": "Errors, warnings and the C++23 promise",
+          "body": "<p>An <b>error</b> means the compiler could not produce a program; you must fix it. A <b>warning</b> means the code compiled, but something looks suspicious, such as an unused variable or a missing return. Treat warnings as free code review. The Playground rejects compiler errors and prints the exact diagnostic the compiler produced, so you learn to read real messages early.</p><p>Our Playground detects the compiler and verifies C++23 support by compiling a probe that uses <code>std::expected</code>, <code>std::byteswap</code>, and <code>if consteval</code>. Only verified compilers can run your code.</p>"
+        }
+      ],
+      "code": {
+        "title": "build_info.cpp",
+        "source": "#include <iostream>\n\nint main()\n{\n    std::cout << \"__cplusplus = \" << __cplusplus << '\\n';\n#if defined(__GNUC__) && !defined(__clang__)\n    std::cout << \"Compiler: GCC \" << __GNUC__ << '.' << __GNUC_MINOR__ << '\\n';\n#elif defined(__clang__)\n    std::cout << \"Compiler: Clang \" << __clang_major__ << '\\n';\n#else\n    std::cout << \"Compiler: unknown\\n\";\n#endif\n    std::cout << \"Size of int: \" << sizeof(int) << \" bytes\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Spot the stage",
+        "body": "<p>Open a terminal and run <code>g++ -std=c++23 -Wall -Wextra -O2 hello.cpp -o hello</code>, then <code>./hello</code>. If you forget <code>-o hello</code>, GCC writes an executable named <code>a.out</code>.</p>",
+        "task": "Intentionally remove a semicolon from a copy of the program, compile it, and read the first error line. Which stage failed, and what line number does GCC report?",
+        "hint": "The error message has the form file:line:column: error: ... . Fixing it should make the build succeed again."
+      },
+      "checks": [
+        {
+          "q": "Which stage combines object files and libraries into an executable?",
+          "options": [
+            "Preprocessing",
+            "Compilation",
+            "Assembly",
+            "Linking"
+          ],
+          "answer": 3,
+          "why": "The linker resolves symbols from object files and libraries and produces the final executable."
+        },
+        {
+          "q": "What does the flag -std=c++23 do?",
+          "options": [
+            "Enables all compiler optimisations",
+            "Selects the C++23 language standard",
+            "Installs the C++23 standard library",
+            "Runs the program inside a sandbox"
+          ],
+          "answer": 1,
+          "why": "-std=c++23 tells the compiler which language standard to accept."
+        }
+      ],
+      "summaryPoints": [
+        "Compilation = preprocessing, compilation, assembly, linking.",
+        "Use -std=c++23 -Wall -Wextra; read every diagnostic carefully.",
+        "The Playground verifies C++23 support before claiming your compiler supports it."
+      ]
+    },
+    {
+      "id": "s1-l3",
+      "title": "Your First Program",
+      "minutes": 10,
+      "summary": "Learn the anatomy of a minimal C++ program line by line.",
+      "objectives": [
+        "Identify the parts of main and explain what each line does.",
+        "Use comments, escape sequences and chained output.",
+        "Return an exit status from main."
+      ],
+      "sections": [
+        {
+          "title": "Anatomy of main",
+          "body": "<p>Every hosted C++ program starts at <code>int main()</code>. The braces <code>{ }</code> mark the function body. Statements end with a semicolon. <code>std::cout</code> is the standard output stream, and <code>&lt;&lt;</code> sends a value to it. <code>return 0;</code> tells the operating system the program succeeded.</p><p><code>#include &lt;iostream&gt;</code> is a preprocessor directive that brings in the declarations for input and output streams. <code>std::</code> is the <b>namespace</b> prefix: the name <code>cout</code> lives in the standard library namespace <code>std</code>.</p>"
+        },
+        {
+          "title": "Comments and escapes",
+          "body": "<p>Comments explain code to humans: <code>//</code> runs to the end of a line, and <code>/* ... */</code> spans multiple lines. Inside string literals, escape sequences let you embed special characters: <code>\\n</code> is a newline, <code>\\t</code> a tab, and <code>\\\"</code> a double quote. Getting these right matters: a forgotten newline makes your output look like a bug even when the logic is perfect.</p>"
+        }
+      ],
+      "code": {
+        "title": "receipt.cpp",
+        "source": "#include <iostream>\n\nint main()\n{\n    // Print a tiny receipt using chained output.\n    std::cout << \"=== C++ Academy Cafe ===\\n\";\n    std::cout << \"Item:\\t\\\"Hello, world\\\" coffee\\n\";\n    std::cout << \"Price:\\t\" << 3 << \" credits\\n\";\n    std::cout << \"Status:\\tOK\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Make it yours",
+        "body": "<p>A program is a sequence of statements executed from top to bottom inside <code>main</code>.</p>",
+        "task": "Change the receipt to show two items, a total, and a thank-you line. Use at least one tab escape and one comment.",
+        "hint": "Copy the std::cout line and change the text. To print a double quote inside a string, write \\\"."
+      },
+      "checks": [
+        {
+          "q": "What must every hosted C++ program have?",
+          "options": [
+            "A class named Program",
+            "A function named main",
+            "A file named main.cpp",
+            "A using namespace std line"
+          ],
+          "answer": 1,
+          "why": "Execution of a hosted program begins in the global function main."
+        },
+        {
+          "q": "Which escape sequence inserts a newline?",
+          "options": [
+            "\\\\t",
+            "\\\\n",
+            "\\\\r only",
+            "//"
+          ],
+          "answer": 1,
+          "why": "\\n is the newline escape sequence inside a character or string literal."
+        }
+      ],
+      "summaryPoints": [
+        "Programs begin at int main() and return an exit code.",
+        "std::cout << value sends data to standard output; semicolons end statements.",
+        "Comments document intent; escape sequences encode special characters."
+      ]
+    },
+    {
+      "id": "s1-l4",
+      "title": "Variables and Data Types",
+      "minutes": 12,
+      "summary": "Store values in named boxes and understand what those boxes cost in memory.",
+      "objectives": [
+        "Declare and initialise variables of the fundamental types.",
+        "Use auto, sizeof and static_cast safely.",
+        "Predict the result of mixing integer and floating-point arithmetic."
+      ],
+      "sections": [
+        {
+          "title": "A variable is a typed box",
+          "body": "<p>A variable is a named region of memory. Its <b>type</b> tells the compiler how many bytes to reserve and how to interpret the bits. Fundamental types include <code>int</code> (whole numbers), <code>double</code> (floating point), <code>char</code> (a single character), and <code>bool</code> (<code>true</code>/<code>false</code>). C++ does not guarantee exact sizes for every type, but on x86_64 Linux <code>int</code> is 4 bytes and <code>double</code> is 8 bytes.</p><p><code>auto</code> asks the compiler to deduce the type from the initialiser: <code>auto answer = 42;</code> gives an <code>int</code>. Always initialise variables. An uninitialised local variable holds garbage, and reading it is undefined behaviour.</p>"
+        },
+        {
+          "title": "Conversions and size",
+          "body": "<p><code>sizeof(type)</code> tells you how many bytes a type occupies. When you mix <code>int</code> and <code>double</code> in an expression, the integer is promoted to <code>double</code>, but assigning a <code>double</code> to an <code>int</code> truncates the fractional part. Use <code>static_cast&lt;double&gt;(a)</code> to make conversions explicit and readable.</p>"
+        }
+      ],
+      "code": {
+        "title": "types.cpp",
+        "source": "#include <iostream>\n\nint main()\n{\n    int age = 36;\n    double temperature = 21.5;\n    char grade = 'A';\n    bool ready = true;\n    auto year = 2026;            // deduced as int\n\n    std::cout << \"age=\" << age << \" (\" << sizeof(age) << \" bytes)\\n\";\n    std::cout << \"temperature=\" << temperature << \"\\n\";\n    std::cout << \"grade=\" << grade << \", ready=\" << ready << \"\\n\";\n    std::cout << \"year=\" << year << \"\\n\";\n\n    double average = (12 + 17 + 20) / 3.0;\n    int truncated = static_cast<int>(average);\n    std::cout << \"average=\" << average << \", truncated=\" << truncated << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "From Celsius to Fahrenheit",
+        "body": "<p>The formula is <code>f = c * 9.0 / 5.0 + 32</code>. Using <code>9 / 5</code> with integers gives <code>1</code>, a classic bug.</p>",
+        "task": "Write a program that stores a Celsius temperature in a double, computes Fahrenheit, and prints both values with two labels.",
+        "hint": "Declare double celsius = 100.0; then double fahrenheit = celsius * 9.0 / 5.0 + 32.0; and print both."
+      },
+      "checks": [
+        {
+          "q": "On x86_64 Linux, how many bytes does an int usually occupy?",
+          "options": [
+            "1",
+            "2",
+            "4",
+            "8"
+          ],
+          "answer": 2,
+          "why": "GCC on x86_64 Linux uses 4 bytes for int. sizeof(int) reports the exact value on your system."
+        },
+        {
+          "q": "What is the type of x in auto x = 4.5;?",
+          "options": [
+            "int",
+            "double",
+            "float",
+            "char"
+          ],
+          "answer": 1,
+          "why": "The literal 4.5 has type double, so auto deduces double."
+        }
+      ],
+      "summaryPoints": [
+        "A type defines a value's size and interpretation.",
+        "Initialise every variable; auto deduces from the initialiser.",
+        "Integer division truncates; use floating-point operands when you need fractions."
+      ]
+    },
+    {
+      "id": "s1-l5",
+      "title": "Operators",
+      "minutes": 11,
+      "summary": "Combine and compare values with arithmetic, logical and assignment operators.",
+      "objectives": [
+        "Apply arithmetic operators and operator precedence correctly.",
+        "Explain integer division, modulo, and prefix versus postfix increment.",
+        "Build boolean expressions with comparison and logical operators."
+      ],
+      "sections": [
+        {
+          "title": "Arithmetic and precedence",
+          "body": "<p>C++ provides <code>+ - * / %</code>. Division between two integers is <b>integer division</b>: <code>7 / 2</code> is <code>3</code>, and <code>7 % 2</code> is <code>1</code>. Multiplication, division and modulo bind tighter than addition and subtraction; use parentheses when in doubt. Compound assignments such as <code>total += 5</code> update a variable in place.</p><p><code>++i</code> increments first and returns the new value; <code>i++</code> returns the old value and then increments. In modern code, prefer writing the increment on its own line to avoid surprises.</p>"
+        },
+        {
+          "title": "Comparisons and logic",
+          "body": "<p>Relational operators produce a <code>bool</code>: <code>== != &lt; &lt;= &gt; &gt;=</code>. Combine them with <code>&amp;&amp;</code> (and), <code>||</code> (or) and <code>!</code> (not). Both <code>&amp;&amp;</code> and <code>||</code> <b>short-circuit</b>: the right side is only evaluated when needed, which is useful for guards like <code>index &gt;= 0 &amp;&amp; index &lt; size</code>. A single <code>=</code> assigns; <code>==</code> compares.</p>"
+        }
+      ],
+      "code": {
+        "title": "operators.cpp",
+        "source": "#include <iostream>\n\nint main()\n{\n    int a = 7;\n    int b = 2;\n    std::cout << \"7 / 2 = \" << a / b << '\\n';\n    std::cout << \"7 % 2 = \" << a % b << '\\n';\n    std::cout << \"7.0 / 2 = \" << 7.0 / b << '\\n';\n\n    int counter = 5;\n    std::cout << \"counter++ yields \" << counter++ << \", now \" << counter << '\\n';\n    std::cout << \"++counter yields \" << ++counter << \", now \" << counter << '\\n';\n\n    int score = 72;\n    bool passed = score >= 50 && score <= 100;\n    std::cout << \"passed=\" << std::boolalpha << passed << '\\n';\n    std::cout << \"ternary: \" << (passed ? \"pass\" : \"fail\") << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Fix the average",
+        "body": "<p>Someone wrote <code>double avg = (5 + 6) / 2;</code> and got <code>5</code>, not <code>5.5</code>. Integer division happened before the assignment.</p>",
+        "task": "Write a small program with four integer scores that prints their average as a decimal number, plus the remainder when the total is divided by 4.",
+        "hint": "Add a .0 to one operand or use static_cast<double>(sum) / count. Use % for the remainder."
+      },
+      "checks": [
+        {
+          "q": "What does 9 % 4 evaluate to?",
+          "options": [
+            "2",
+            "1",
+            "2.25",
+            "0"
+          ],
+          "answer": 1,
+          "why": "9 divided by 4 is 2 with remainder 1, and % gives the remainder."
+        },
+        {
+          "q": "If int i = 3;, what does std::cout << i++; print?",
+          "options": [
+            "4",
+            "3",
+            "5",
+            "undefined"
+          ],
+          "answer": 1,
+          "why": "Postfix i++ yields the old value 3 and then increments i to 4."
+        }
+      ],
+      "summaryPoints": [
+        "Integer division truncates; use a floating-point operand for fractional results.",
+        "Parentheses make precedence explicit and readable.",
+        "&& and || short-circuit; == compares while = assigns."
+      ]
+    },
+    {
+      "id": "s1-l6",
+      "title": "Input and Output",
+      "minutes": 12,
+      "summary": "Read data from the user and format results with the iostream library and std::format.",
+      "objectives": [
+        "Read words, numbers and whole lines from standard input.",
+        "Explain the difference between >> and std::getline.",
+        "Format output with std::format."
+      ],
+      "sections": [
+        {
+          "title": "Streams and the input buffer",
+          "body": "<p><code>std::cin &gt;&gt; value</code> extracts formatted input and skips leading whitespace. That makes it perfect for numbers and single words, but it stops at the first space. <code>std::getline(std::cin, line)</code> reads everything up to the newline, which is what you want for full names or sentences.</p><p>Mixing the two needs care: after <code>std::cin &gt;&gt; age</code>, the newline is still in the buffer, and the next <code>std::getline</code> immediately reads an empty line. Call <code>std::cin.ignore(std::numeric_limits&lt;std::streamsize&gt;::max(), '\\n')</code> before switching to <code>getline</code>.</p>"
+        },
+        {
+          "title": "Formatted output",
+          "body": "<p>C++20 added <code>std::format</code>, which builds a string from a format string and arguments: <code>std::format(\"Hello, {}!\", name)</code>. Format specifiers control presentation, for example <code>{:.2f}</code> prints two decimal places. Output errors belong on <code>std::cerr</code>, standard results on <code>std::cout</code>.</p>"
+        }
+      ],
+      "code": {
+        "title": "greeting.cpp",
+        "source": "#include <format>\n#include <iostream>\n#include <limits>\n#include <string>\n\nint main()\n{\n    std::string name;\n    int birthYear = 0;\n\n    std::cout << \"Your full name: \";\n    std::getline(std::cin, name);\n\n    std::cout << \"Birth year: \";\n    std::cin >> birthYear;\n\n    const int currentYear = 2026;\n    std::cout << std::format(\"Hello, {}! You turn about {} in {}.\\n\",\n                             name, currentYear - birthYear, currentYear);\n    std::cout << std::format(\"Pi to three places: {:.3f}\\n\", 3.14159265);\n\n    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n');\n    std::string comment;\n    std::cout << \"Say something: \";\n    std::getline(std::cin, comment);\n    std::cout << \"You said: \" << comment << '\\n';\n    return 0;\n}",
+        "runnable": true,
+        "stdin": "Ada Lovelace\n1815\nMaths and engines!\n"
+      },
+      "practical": {
+        "title": "Build a profile card",
+        "body": "<p>Input and output turn a program into a conversation.</p>",
+        "task": "Ask for a full name with getline, then an age with >>, then print a formatted profile line with std::format. Run it in the Playground using the stdin box below the editor.",
+        "hint": "Put the getline call first, or ignore the leftover newline before calling getline. Fill the stdin field with one answer per line."
+      },
+      "checks": [
+        {
+          "q": "Which expression reads a full name containing spaces?",
+          "options": [
+            "std::cin >> name",
+            "std::cin.get(name)",
+            "std::getline(std::cin, name)",
+            "std::cout << name"
+          ],
+          "answer": 2,
+          "why": "std::getline reads up to a newline, so spaces are included."
+        },
+        {
+          "q": "What does std::format(\"{:.2f}\", 3.14159) produce?",
+          "options": [
+            "3.14",
+            "3.14159",
+            "3.1",
+            "3"
+          ],
+          "answer": 0,
+          "why": "The .2f specifier formats a floating-point value with exactly two digits after the decimal point."
+        }
+      ],
+      "summaryPoints": [
+        "std::cin >> extracts formatted values and stops at whitespace.",
+        "std::getline reads an entire line; ignore leftover newlines when switching.",
+        "std::format builds readable, type-safe output strings."
+      ]
+    },
+    {
+      "id": "s1-l7",
+      "title": "Conditions",
+      "minutes": 12,
+      "summary": "Make decisions in your programs with if, else, switch and the conditional operator.",
+      "objectives": [
+        "Write if / else if / else chains for mutually exclusive cases.",
+        "Use switch statements with break correctly.",
+        "Avoid common comparison mistakes."
+      ],
+      "sections": [
+        {
+          "title": "Branching with if",
+          "body": "<p>An <code>if</code> statement runs a block only when its condition is true. Otherwise an <code>else if</code> chain is tested in order, and <code>else</code> catches everything remaining. Because conditions are checked top to bottom, put the most specific or most likely case first.</p><p>Watch out for two classic bugs: using <code>=</code> instead of <code>==</code> in a condition, and writing an empty statement with a stray semicolon after the condition. Compilers warn about some of these, which is why <code>-Wall</code> matters.</p>"
+        },
+        {
+          "title": "switch and the conditional operator",
+          "body": "<p><code>switch</code> compares one integral value against several <code>case</code> labels. Execution falls through to the next case unless you write <code>break</code>; that is occasionally useful, but usually a bug. The conditional operator <code>condition ? a : b</code> chooses between two expressions and is handy for short, simple decisions.</p>"
+        }
+      ],
+      "code": {
+        "title": "grades.cpp",
+        "source": "#include <iostream>\n\nint main()\n{\n    int score = 84;\n\n    if (score >= 90) {\n        std::cout << \"Grade: A\\n\";\n    } else if (score >= 80) {\n        std::cout << \"Grade: B\\n\";\n    } else if (score >= 70) {\n        std::cout << \"Grade: C\\n\";\n    } else {\n        std::cout << \"Grade: needs practice\\n\";\n    }\n\n    char command = 's';\n    switch (command) {\n    case 's':\n        std::cout << \"Action: save\\n\";\n        break;\n    case 'q':\n        std::cout << \"Action: quit\\n\";\n        break;\n    default:\n        std::cout << \"Unknown command\\n\";\n        break;\n    }\n\n    int temperature = 30;\n    std::cout << (temperature > 25 ? \"Wear a hat\" : \"Hat optional\") << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Leap year checker",
+        "body": "<p>A year is a leap year when it is divisible by 4, except century years that are not divisible by 400. So 2024 and 2000 are leap years, but 1900 is not.</p>",
+        "task": "Write a program that tests a stored year and prints whether it is a leap year. Test it with 2024, 1900, 2000 and 2023.",
+        "hint": "Combine conditions with && and ||: (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)."
+      },
+      "checks": [
+        {
+          "q": "What prints when int x = 5; if (x = 0) { std::cout << \"zero\"; } else { std::cout << \"other\"; }?",
+          "options": [
+            "zero",
+            "other",
+            "nothing",
+            "compilation always fails"
+          ],
+          "answer": 1,
+          "why": "x = 0 assigns zero to x; the condition is false, so the else branch runs. Warnings help you catch this mistake."
+        },
+        {
+          "q": "Why does each switch case usually end with break?",
+          "options": [
+            "To exit the program",
+            "To stop execution falling through into the next case",
+            "To restart the switch",
+            "break is optional and never matters"
+          ],
+          "answer": 1,
+          "why": "Without break, control continues into the following case labels."
+        }
+      ],
+      "summaryPoints": [
+        "if / else if / else tests conditions in order; only one branch runs.",
+        "switch needs break to prevent fallthrough; always include default.",
+        "Use == for comparison and = only for assignment."
+      ]
+    },
+    {
+      "id": "s1-l8",
+      "title": "Loops",
+      "minutes": 13,
+      "summary": "Repeat work with for, while and do-while loops, and control them with break and continue.",
+      "objectives": [
+        "Choose the right loop for a counting or condition-driven task.",
+        "Trace loop iterations and predict their output.",
+        "Use break and continue deliberately."
+      ],
+      "sections": [
+        {
+          "title": "Three loops, one idea",
+          "body": "<p>A loop repeats a block while a condition holds. A <code>for</code> loop puts initialisation, condition and update in one line and is ideal for counting: <code>for (int i = 0; i &lt; 5; ++i)</code> runs for 0, 1, 2, 3, 4. A <code>while</code> loop checks its condition before every iteration and suits tasks like reading input until a sentinel arrives. A <code>do-while</code> loop checks after the body, so it always runs at least once.</p><p>Inside a loop, <code>break</code> leaves the loop immediately and <code>continue</code> skips the rest of the current iteration. Make sure a loop actually makes progress towards its end condition; otherwise it runs forever.</p>"
+        },
+        {
+          "title": "Tracing loops",
+          "body": "<p>When you read a loop, keep a small table of loop variable values. For nested loops, the inner loop completes completely for each single iteration of the outer loop. This tracing skill becomes essential later when you analyse algorithms and write page-table walks in your kernel.</p>"
+        }
+      ],
+      "code": {
+        "title": "tables.cpp",
+        "source": "#include <iostream>\n\nint main()\n{\n    int sum = 0;\n    for (int i = 1; i <= 5; ++i) {\n        sum += i;\n        std::cout << \"i=\" << i << \" sum=\" << sum << '\\n';\n    }\n\n    int n = 3;\n    std::cout << \"3 x 1..4: \";\n    for (int k = 1; k <= 4; ++k)\n        std::cout << n * k << (k < 4 ? ' ' : '\\n');\n\n    int countdown = 3;\n    do {\n        std::cout << \"countdown \" << countdown << '\\n';\n        --countdown;\n    } while (countdown > 0);\n\n    for (int i = 0; i < 10; ++i) {\n        if (i % 2 == 0)\n            continue;      // skip even numbers\n        if (i > 7)\n            break;         // stop early\n        std::cout << \"odd \" << i << '\\n';\n    }\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "FizzBuzz",
+        "body": "<p>FizzBuzz is a classic loop exercise that checks divisibility with the modulo operator.</p>",
+        "task": "Print the numbers from 1 to 30. For multiples of 3 print Fizz, for multiples of 5 print Buzz, and for multiples of both print FizzBuzz.",
+        "hint": "Check i % 15 == 0 first, then i % 3 == 0, then i % 5 == 0, else print the number."
+      },
+      "checks": [
+        {
+          "q": "How many times does the body run in for (int i = 0; i < 4; ++i)?",
+          "options": [
+            "3",
+            "4",
+            "5",
+            "infinite"
+          ],
+          "answer": 1,
+          "why": "i takes the values 0, 1, 2 and 3: four iterations."
+        },
+        {
+          "q": "Which loop always executes its body at least once?",
+          "options": [
+            "for",
+            "while",
+            "do-while",
+            "range-for"
+          ],
+          "answer": 2,
+          "why": "do-while tests its condition after running the body."
+        }
+      ],
+      "summaryPoints": [
+        "for is for counted repetition; while checks before each run; do-while runs at least once.",
+        "break exits a loop early; continue skips to the next iteration.",
+        "Trace loop variables to predict behaviour and avoid infinite loops."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,438 @@
+{
+  "id": "stage4",
+  "number": 4,
+  "title": "Object-Oriented C++",
+  "icon": "cube",
+  "color": "#FF6B7D",
+  "subtitle": "Design robust types with classes, inheritance, polymorphism, RAII and move semantics.",
+  "description": "Combine data and behaviour into classes, build reusable hierarchies, and manage resources automatically with RAII and move semantics.",
+  "lessons": [
+    {
+      "id": "s4-l1",
+      "title": "Classes and Objects",
+      "minutes": 13,
+      "summary": "Design your own types that combine data with the operations that make sense on it.",
+      "objectives": [
+        "Define classes with member variables and member functions.",
+        "Create objects and call methods on them.",
+        "Explain the difference between a class and an object, and between struct and class."
+      ],
+      "sections": [
+        {
+          "title": "From structs to classes",
+          "body": "<p>A <b>class</b> is a user-defined type that bundles data (member variables) with behaviour (member functions). An <b>object</b> is an instance of a class, just as <code>int x</code> is a variable of type int. In C++, <code>struct</code> and <code>class</code> are the same construct; the only difference is that members of a <code>class</code> are private by default while members of a <code>struct</code> are public by default.</p><p>Inside a member function, members can be used by name. The implicit pointer <code>this</code> points at the object the function was called on; <code>name</code> is shorthand for <code>this-&gt;name</code>. A member function marked <code>const</code> promises not to modify the object and can be called on const objects.</p>"
+        },
+        {
+          "title": "Designing a useful type",
+          "body": "<p>Think of a class as a small machine with state and a public interface. A <code>Counter</code> owns an integer count and exposes operations to increment, reset and read it. Users of the class do not need to know how the count is stored. Keeping the interface small and meaningful makes programs easier to read and change.</p>"
+        }
+      ],
+      "code": {
+        "title": "classes.cpp",
+        "source": "#include <iostream>\n\nclass Counter {\npublic:\n    void increment() { ++value; }\n    void add(int amount) { value += amount; }\n    void reset() { value = 0; }\n    int get() const { return value; }\n\nprivate:\n    int value = 0;\n};\n\nint main()\n{\n    Counter clicks;              // an object of class Counter\n    Counter errors;\n\n    clicks.increment();\n    clicks.increment();\n    clicks.add(5);\n    errors.add(2);\n    errors.reset();\n\n    std::cout << \"clicks = \" << clicks.get() << '\\n';\n    std::cout << \"errors = \" << errors.get() << '\\n';\n\n    const Counter snapshot = clicks;\n    std::cout << \"snapshot = \" << snapshot.get() << '\\n';   // get() is const\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Model a rectangle",
+        "body": "<p>A class should keep related data together and expose only useful operations.</p>",
+        "task": "Create a class Rectangle with width and height, a method area(), a method perimeter() and a method scale(double factor). Make the read-only methods const and test two rectangles.",
+        "hint": "Store double width and height privately. area() returns width * height, perimeter() returns 2 * (width + height), and scale multiplies both."
+      },
+      "checks": [
+        {
+          "q": "What is an object in C++?",
+          "options": [
+            "A keyword used to define a class",
+            "An instance of a class that occupies memory",
+            "A header file",
+            "A function inside a class"
+          ],
+          "answer": 1,
+          "why": "A class is the type; an object is a concrete instance of that type."
+        },
+        {
+          "q": "What does marking a member function const mean?",
+          "options": [
+            "The function returns a constant",
+            "The function cannot modify the object's members (except mutable ones)",
+            "The function can only be called once",
+            "The function is static"
+          ],
+          "answer": 1,
+          "why": "A const member function promises not to change the object's observable state."
+        }
+      ],
+      "summaryPoints": [
+        "Classes combine data and behaviour; objects are instances of classes.",
+        "class and struct differ only in default access (private vs public).",
+        "const member functions can be called on const objects and cannot modify state."
+      ]
+    },
+    {
+      "id": "s4-l2",
+      "title": "Constructors and Destructors",
+      "minutes": 14,
+      "summary": "Control how objects are born and how they clean up when they die.",
+      "objectives": [
+        "Write default and parameterised constructors.",
+        "Use member initializer lists correctly.",
+        "Explain when destructors run and in what order."
+      ],
+      "sections": [
+        {
+          "title": "Birth of an object",
+          "body": "<p>A <b>constructor</b> is a special member function with the same name as the class and no return type. It runs automatically when an object is created. A <b>default constructor</b> can be called with no arguments; a <b>parameterised constructor</b> takes arguments to initialise the object. A constructor marked <code>explicit</code> prevents accidental implicit conversions from a single argument.</p><p>Initialise members in a <b>member initializer list</b>, not by assigning inside the constructor body: <code>Player(std::string n, int hp) : name(std::move(n)), health(hp) { }</code>. Members are initialised in the order they are declared, and <code>const</code> or reference members can only be initialised this way.</p>"
+        },
+        {
+          "title": "End of an object",
+          "body": "<p>A <b>destructor</b> has the name <code>~ClassName()</code>, takes no arguments and runs automatically when an automatic object leaves its scope or when a dynamic object is deleted. Members are destroyed in reverse order of their declaration, after the destructor body runs. Destructors are the place to release resources such as heap memory or file handles — the idea behind RAII.</p>"
+        }
+      ],
+      "code": {
+        "title": "lifecycle.cpp",
+        "source": "#include <iostream>\n#include <string>\n\nclass Session {\npublic:\n    explicit Session(std::string label, int id)\n        : label_(std::move(label)), id_(id)\n    {\n        std::cout << \"open  \" << label_ << \" (#\" << id_ << \")\\n\";\n    }\n\n    ~Session()\n    {\n        std::cout << \"close \" << label_ << \" (#\" << id_ << \")\\n\";\n    }\n\n    int id() const { return id_; }\n\nprivate:\n    std::string label_;\n    int id_;\n};\n\nint main()\n{\n    Session outer{\"outer\", 1};\n    {\n        Session inner{\"inner\", 2};\n        std::cout << \"using \" << inner.id() << '\\n';\n    }\n    std::cout << \"back in main\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Trace construction and destruction",
+        "body": "<p>Objects are destroyed in the reverse order of construction.</p>",
+        "task": "Create two Session objects in main and one inside an inner block. Predict the full output before running it, then verify.",
+        "hint": "The inner block's object is destroyed at its closing brace, before main's objects which are destroyed at the end in reverse order."
+      },
+      "checks": [
+        {
+          "q": "Which constructor syntax correctly initialises members?",
+          "options": [
+            "Player(std::string n, int hp) { name = n; health = hp; }",
+            "Player(std::string n, int hp) : name(std::move(n)), health(hp) {}",
+            "void Player(std::string n, int hp)",
+            "Player() = delete(name, health)"
+          ],
+          "answer": 1,
+          "why": "The member initializer list after the colon initialises members directly and is required for const and reference members."
+        },
+        {
+          "q": "When is a local object's destructor called?",
+          "options": [
+            "At the start of the next function call",
+            "When execution leaves the block where it was declared",
+            "Only if you call delete",
+            "During program compilation"
+          ],
+          "answer": 1,
+          "why": "Automatic objects are destroyed at the end of their enclosing block, in reverse order of construction."
+        }
+      ],
+      "summaryPoints": [
+        "Constructors initialise objects; destructors release resources automatically.",
+        "Prefer member initializer lists and explicit for single-argument constructors.",
+        "Destruction happens at scope exit in reverse construction order."
+      ]
+    },
+    {
+      "id": "s4-l3",
+      "title": "Encapsulation",
+      "minutes": 13,
+      "summary": "Protect an object's invariants behind a small, deliberate public interface.",
+      "objectives": [
+        "Use private and public access to hide implementation details.",
+        "Maintain class invariants through validated member functions.",
+        "Decide what belongs in a class's public interface."
+      ],
+      "sections": [
+        {
+          "title": "State and invariants",
+          "body": "<p><b>Encapsulation</b> means keeping an object's data private and exposing controlled operations. The class guarantees an <b>invariant</b>: a condition that is always true for every valid object, such as “a bank balance is never negative” or “a date has a valid month and day”. If callers could modify members directly, they could break the invariant. With private data, every change goes through a member function that can validate it.</p><p>Access specifiers control visibility: <code>private</code> members are only accessible to the class's own members; <code>public</code> members form the interface; <code>protected</code> members are accessible to derived classes too. Getters and setters are useful only when they preserve invariants or express meaningful operations. Avoid blindly adding a getter and setter for every field.</p>"
+        },
+        {
+          "title": "Interface design",
+          "body": "<p>A good interface reads like the problem domain. <code>account.deposit(50)</code> communicates intent and can reject invalid amounts; <code>account.setBalance(account.getBalance() + 50)</code> exposes mechanics and lets callers create invalid states. Hide representation details so you can change them later without breaking callers.</p>"
+        }
+      ],
+      "code": {
+        "title": "encapsulation.cpp",
+        "source": "#include <iostream>\n#include <stdexcept>\n#include <string>\n\nclass BankAccount {\npublic:\n    explicit BankAccount(std::string owner, long balance = 0)\n        : owner_(std::move(owner)), balance_(balance)\n    {\n        if (balance_ < 0)\n            throw std::invalid_argument(\"initial balance cannot be negative\");\n    }\n\n    void deposit(long amount)\n    {\n        if (amount <= 0)\n            throw std::invalid_argument(\"deposit must be positive\");\n        balance_ += amount;\n    }\n\n    bool withdraw(long amount)\n    {\n        if (amount <= 0 || amount > balance_)\n            return false;\n        balance_ -= amount;\n        return true;\n    }\n\n    long balance() const { return balance_; }\n    const std::string& owner() const { return owner_; }\n\nprivate:\n    std::string owner_;\n    long balance_ = 0;\n};\n\nint main()\n{\n    BankAccount account{\"Ada\", 100};\n    account.deposit(50);\n    std::cout << account.owner() << \" has \" << account.balance() << '\\n';\n    std::cout << \"withdraw 200: \" << std::boolalpha << account.withdraw(200) << '\\n';\n    std::cout << \"withdraw 80:  \" << std::boolalpha << account.withdraw(80) << '\\n';\n    std::cout << \"balance now \" << account.balance() << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Protect a temperature",
+        "body": "<p>Absolute zero is -273.15 degrees Celsius; a valid temperature can never be lower.</p>",
+        "task": "Write a class Temperature with a private double celsius value, a constructor that rejects values below absolute zero, a setCelsius method that enforces the same rule, and const getters for Celsius and Fahrenheit.",
+        "hint": "Throw std::invalid_argument when value < -273.15. Fahrenheit = celsius * 9.0 / 5.0 + 32.0. Keep celsius private."
+      },
+      "checks": [
+        {
+          "q": "What is a class invariant?",
+          "options": [
+            "A member function that never changes",
+            "A condition that must always hold for every valid object of the class",
+            "A constant defined inside a class",
+            "The default access level of a class"
+          ],
+          "answer": 1,
+          "why": "An invariant is a property the class guarantees to maintain through its public operations."
+        },
+        {
+          "q": "Why keep data members private?",
+          "options": [
+            "To make the program run faster",
+            "To prevent callers from bypassing validation and breaking invariants",
+            "Because public members cannot be compiled",
+            "To make objects smaller in memory"
+          ],
+          "answer": 1,
+          "why": "Private data forces all changes through member functions that can enforce invariants."
+        }
+      ],
+      "summaryPoints": [
+        "Encapsulation hides data behind a controlled interface that preserves invariants.",
+        "Expose meaningful operations rather than raw field accessors.",
+        "throw std::invalid_argument when an argument violates a precondition."
+      ]
+    },
+    {
+      "id": "s4-l4",
+      "title": "Inheritance",
+      "minutes": 14,
+      "summary": "Build new classes from existing ones and reuse their interfaces and behaviour.",
+      "objectives": [
+        "Derive a class from a base class and call base constructors.",
+        "Explain construction and destruction order in a hierarchy.",
+        "Prefer composition when inheritance is not a true is-a relationship."
+      ],
+      "sections": [
+        {
+          "title": "Base and derived classes",
+          "body": "<p>Inheritance lets a new class reuse and extend an existing one. <code>class Dog : public Animal</code> makes <code>Dog</code> a <b>derived</b> class and <code>Animal</code> its <b>base</b>. Public inheritance models an <b>is-a</b> relationship: a Dog is an Animal, so a <code>Dog</code> can be used wherever an <code>Animal</code> is expected. The derived class constructor runs the base constructor first, then initialises its own members; destruction happens in the opposite order.</p><p><code>protected</code> members are accessible in derived classes but not to outside code. Name hiding can occur when a derived class declares a function with the same name as a base one; be deliberate about it. If you only need to reuse code, <b>composition</b> — a class containing another class as a member — is usually simpler and less coupled.</p>"
+        },
+        {
+          "title": "Inheritance in design",
+          "body": "<p>Ask “is every derived object a valid base object?” If the answer is not clearly yes, use composition. A car has an engine; it is not an engine. Inheritance hierarchies become powerful when combined with virtual functions, which are the next lesson.</p>"
+        }
+      ],
+      "code": {
+        "title": "inheritance.cpp",
+        "source": "#include <iostream>\n#include <string>\n\nclass Animal {\npublic:\n    explicit Animal(std::string name) : name_(std::move(name))\n    {\n        std::cout << \"  Animal(\" << name_ << \")\\n\";\n    }\n\n    const std::string& name() const { return name_; }\n    void breathe() const { std::cout << name_ << \" breathes\\n\"; }\n\nprotected:\n    std::string name_;\n};\n\nclass Dog : public Animal {\npublic:\n    Dog(std::string name, std::string breed)\n        : Animal(std::move(name)), breed_(std::move(breed))\n    {\n        std::cout << \"  Dog(\" << name_ << \", \" << breed_ << \")\\n\";\n    }\n\n    void bark() const { std::cout << name_ << \" (\" << breed_ << \") says woof\\n\"; }\n\nprivate:\n    std::string breed_;\n};\n\nint main()\n{\n    Dog rex{\"Rex\", \"Border Collie\"};\n    rex.breathe();     // inherited member function\n    rex.bark();        // Dog's own member function\n\n    Animal& animal = rex;   // a Dog is-an Animal\n    std::cout << \"as animal: \" << animal.name() << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Model employees",
+        "body": "<p>Inheritance captures shared data and behaviour.</p>",
+        "task": "Create a base class Employee with name and salary and a derived class Manager that adds a teamSize and a method describe(). Constructors should print nothing; describe() should print all fields.",
+        "hint": "Manager's constructor calls Employee(name, salary) in its initializer list. Use protected or public getters to access base data."
+      },
+      "checks": [
+        {
+          "q": "In what order are constructors run for class D : public B?",
+          "options": [
+            "D's constructor body, then B's constructor",
+            "B's constructor, then D's constructor body",
+            "Only D's constructor",
+            "Alphabetical order of class names"
+          ],
+          "answer": 1,
+          "why": "Base classes are constructed before the derived part of the object."
+        },
+        {
+          "q": "When is public inheritance appropriate?",
+          "options": [
+            "Whenever two classes share any code",
+            "When every derived object is a valid base object (is-a)",
+            "Whenever a class has a member of another type",
+            "Only for classes with no constructors"
+          ],
+          "answer": 1,
+          "why": "Public inheritance expresses is-a; for has-a relationships use composition."
+        }
+      ],
+      "summaryPoints": [
+        "Public inheritance models an is-a relationship.",
+        "Base constructors run before derived constructors; destructors run in reverse.",
+        "Prefer composition when you only need to reuse functionality."
+      ]
+    },
+    {
+      "id": "s4-l5",
+      "title": "Polymorphism",
+      "minutes": 15,
+      "summary": "Call the right function for the actual object type through a base-class interface.",
+      "objectives": [
+        "Use virtual functions, override and pure virtual functions.",
+        "Explain dynamic dispatch through base pointers and references.",
+        "Always give polymorphic base classes a virtual destructor."
+      ],
+      "sections": [
+        {
+          "title": "One interface, many behaviours",
+          "body": "<p><b>Polymorphism</b> lets one call expression behave differently depending on the actual type of the object. Mark a member function <code>virtual</code> in the base class and override it in derived classes with the same signature, using the <code>override</code> keyword so the compiler checks your work. When you call the function through a base-class pointer or reference, C++ performs <b>dynamic dispatch</b>: the override for the object's real type runs. The usual implementation is a hidden vtable pointer in each polymorphic object.</p><p>A <b>pure virtual</b> function (<code>virtual double area() const = 0;</code>) makes the base class <b>abstract</b>: you cannot instantiate it, only derive from it. A polymorphic base needs a virtual destructor so that deleting a derived object through a base pointer runs the derived destructor.</p>"
+        },
+        {
+          "title": "Slicing and value semantics",
+          "body": "<p>Polymorphism only works through pointers and references. If you copy a derived object into a base-class variable, the derived part is sliced off; only the base subobject remains. Pass polymorphic objects by reference or store pointers (smart pointers in Stage 5) when you need runtime polymorphism. For compile-time polymorphism, templates offer an alternative you will meet next.</p>"
+        }
+      ],
+      "code": {
+        "title": "polymorphism.cpp",
+        "source": "#include <cmath>\n#include <iostream>\n#include <string_view>\n#include <vector>\n\nclass Shape {\npublic:\n    virtual ~Shape() = default;\n    virtual double area() const = 0;\n    virtual std::string_view name() const = 0;\n};\n\nclass Circle : public Shape {\npublic:\n    explicit Circle(double radius) : radius_(radius) {}\n    double area() const override { return 3.141592653589793 * radius_ * radius_; }\n    std::string_view name() const override { return \"circle\"; }\nprivate:\n    double radius_;\n};\n\nclass Rect : public Shape {\npublic:\n    Rect(double width, double height) : width_(width), height_(height) {}\n    double area() const override { return width_ * height_; }\n    std::string_view name() const override { return \"rectangle\"; }\nprivate:\n    double width_;\n    double height_;\n};\n\nvoid describe(const Shape& shape)\n{\n    std::cout << shape.name() << \" has area \" << shape.area() << '\\n';\n}\n\nint main()\n{\n    Circle circle{2.0};\n    Rect rect{3.0, 4.0};\n\n    describe(circle);\n    describe(rect);\n\n    Shape* selected = &rect;\n    std::cout << \"through base pointer: \" << selected->name() << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Add a triangle",
+        "body": "<p>Any new shape only needs to implement the base interface to work with existing code.</p>",
+        "task": "Add a Triangle class deriving from Shape with base and height. Pass it to describe() without changing describe(). Then try removing override from one method and see what happens (or reason about it).",
+        "hint": "Triangle area is 0.5 * base * height. Without override, a signature mismatch would silently create a new non-virtual function, which is why override is valuable."
+      },
+      "checks": [
+        {
+          "q": "When does a virtual call through a Shape* choose the derived implementation?",
+          "options": [
+            "Based on the pointer's static type at compile time",
+            "Based on the dynamic type of the object actually pointed to",
+            "Randomly",
+            "Only if the derived class is final"
+          ],
+          "answer": 1,
+          "why": "Virtual dispatch looks at the actual object type, which is why the pointer must refer to a live polymorphic object."
+        },
+        {
+          "q": "Why should a polymorphic base class have a virtual destructor?",
+          "options": [
+            "To make the class abstract",
+            "So deleting a derived object through a base pointer invokes the derived destructor",
+            "To make objects smaller",
+            "It is only needed for templates"
+          ],
+          "answer": 1,
+          "why": "Without a virtual destructor, deleting through a base pointer is undefined behaviour and derived resources may leak."
+        }
+      ],
+      "summaryPoints": [
+        "virtual functions enable dynamic dispatch through base pointers and references.",
+        "Pure virtual functions make a class abstract; override lets the compiler verify signatures.",
+        "Polymorphic bases need virtual destructors; watch out for object slicing."
+      ]
+    },
+    {
+      "id": "s4-l6",
+      "title": "RAII",
+      "minutes": 15,
+      "summary": "Tie resource lifetimes to object lifetimes so cleanup happens automatically and correctly.",
+      "objectives": [
+        "Explain the RAII idiom and why it prevents leaks.",
+        "Write a class that acquires a resource in its constructor and releases it in its destructor.",
+        "Apply the rule of zero by composing RAII members."
+      ],
+      "sections": [
+        {
+          "title": "Resource acquisition is initialization",
+          "body": "<p><b>RAII</b> means every resource — heap memory, file handles, locks, mappings — is owned by an object. The constructor acquires the resource and establishes the invariant; the destructor releases it. Because C++ guarantees destructors run when objects leave scope, including during stack unwinding when an exception is thrown, cleanup cannot be forgotten. This is the single most important idiom for safe C++ and for kernels, where leaked locks or pages cause deadlocks and memory exhaustion.</p><p>A well-behaved RAII class is usually <b>non-copyable</b> (copying would duplicate ownership) but movable (transferring ownership). Mark copy operations <code>= delete</code> unless you implement deep copying correctly.</p>"
+        },
+        {
+          "title": "The rule of zero",
+          "body": "<p>If your class manages a resource directly, you must carefully define destructor, copy constructor, copy assignment, move constructor and move assignment — the <b>rule of five</b>. Better: build your class from members that already manage resources, such as <code>std::vector</code>, <code>std::string</code> or <code>std::unique_ptr</code>. Then you write none of those five functions; the compiler generates correct ones. That is the <b>rule of zero</b>, and it should be your default.</p>"
+        }
+      ],
+      "code": {
+        "title": "raii.cpp",
+        "source": "#include <cstddef>\n#include <iostream>\n#include <stdexcept>\n\nclass IntBuffer {\npublic:\n    explicit IntBuffer(std::size_t count)\n        : data_(new int[count]{}), size_(count)\n    {\n        std::cout << \"allocated \" << size_ << \" ints\\n\";\n    }\n\n    ~IntBuffer()\n    {\n        delete[] data_;\n        std::cout << \"freed \" << size_ << \" ints\\n\";\n    }\n\n    IntBuffer(const IntBuffer&) = delete;\n    IntBuffer& operator=(const IntBuffer&) = delete;\n\n    int& at(std::size_t index)\n    {\n        if (index >= size_)\n            throw std::out_of_range(\"IntBuffer::at\");\n        return data_[index];\n    }\n\n    std::size_t size() const { return size_; }\n\nprivate:\n    int* data_;\n    std::size_t size_;\n};\n\nint main()\n{\n    try {\n        IntBuffer buffer{4};\n        for (std::size_t i = 0; i < buffer.size(); ++i)\n            buffer.at(i) = static_cast<int>(i * i);\n        std::cout << \"buffer[3] = \" << buffer.at(3) << '\\n';\n        buffer.at(10) = 1;   // throws: destructor still runs during unwinding\n    } catch (const std::out_of_range& error) {\n        std::cout << \"caught: \" << error.what() << '\\n';\n    }\n    std::cout << \"after try block\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Design an RAII guard",
+        "body": "<p>A scope guard performs an action automatically when a scope ends.</p>",
+        "task": "Write a class ScopeMessage that stores a label and prints “enter label” in its constructor and “leave label” in its destructor. Create two in nested scopes and verify the order.",
+        "hint": "Destructors run in reverse order at the closing brace, even if you leave the scope through a return or an exception."
+      },
+      "checks": [
+        {
+          "q": "What does RAII stand for?",
+          "options": [
+            "Runtime Allocation and Initialization",
+            "Resource Acquisition Is Initialization",
+            "Reference Aliasing In Interfaces",
+            "Rapid Application Interface Integration"
+          ],
+          "answer": 1,
+          "why": "Resources are acquired during initialization and released automatically when the owning object is destroyed."
+        },
+        {
+          "q": "What is the rule of zero?",
+          "options": [
+            "Never allocate memory",
+            "Design classes so they need none of the five special member functions because members manage resources",
+            "Use zero-length arrays",
+            "Write all five special members as default"
+          ],
+          "answer": 1,
+          "why": "Composing RAII members lets the compiler generate correct destructor, copy and move operations automatically."
+        }
+      ],
+      "summaryPoints": [
+        "RAII binds resource lifetime to object lifetime so cleanup is automatic.",
+        "Destructors run on scope exit and during exception unwinding.",
+        "Follow the rule of zero by composing containers and smart pointers."
+      ]
+    },
+    {
+      "id": "s4-l7",
+      "title": "Move Semantics",
+      "minutes": 16,
+      "summary": "Transfer ownership of resources instead of copying them, and understand std::move.",
+      "objectives": [
+        "Distinguish lvalues from rvalues and use rvalue references.",
+        "Implement move construction that steals resources.",
+        "Explain what std::move does and the state of moved-from objects."
+      ],
+      "sections": [
+        {
+          "title": "Why move?",
+          "body": "<p>Copying a large object duplicates its resources — a vector with a million elements copies every element. Often the source is a temporary that is about to disappear, so copying is pure waste. C++11 introduced <b>rvalue references</b> (<code>T&amp;&amp;</code>) and <b>move constructors</b> that take them, allowing a new object to steal the source's internal buffer and leave the source empty. Moving is typically O(1) for containers.</p><p><code>std::move(x)</code> does not move anything; it is a cast that says “treat x as an rvalue, I am done with it”. Overload resolution then chooses a move constructor or move assignment if available. A moved-from object is still valid and must be destructible, but its value is unspecified, so only assign to it or destroy it unless you know its class's guarantees.</p>"
+        },
+        {
+          "title": "Copy elision and the rule of five",
+          "body": "<p>Returning a local object by value does not call the move constructor in practice: compilers elide the copy entirely (guaranteed in many cases since C++17). If you write a class that manages a raw resource and define a destructor, you should also define or delete all copy and move operations — the rule of five. If you compose RAII members instead, the compiler generates them for you.</p>"
+        }
+      ],
+      "code": {
+        "title": "moves.cpp",
+        "source": "#include <algorithm>\n#include <cstddef>\n#include <iostream>\n#include <utility>\n\nclass Buffer {\npublic:\n    explicit Buffer(std::size_t n)\n        : data_(new int[n]{}), size_(n)\n    {\n        std::cout << \"allocate \" << size_ << \" ints\\n\";\n    }\n\n    ~Buffer() { delete[] data_; }\n\n    Buffer(const Buffer& other)                 // deep copy\n        : data_(new int[other.size_]), size_(other.size_)\n    {\n        std::copy(other.data_, other.data_ + size_, data_);\n        std::cout << \"copy \" << size_ << \" ints\\n\";\n    }\n\n    Buffer(Buffer&& other) noexcept             // steal the block\n        : data_(other.data_), size_(other.size_)\n    {\n        other.data_ = nullptr;\n        other.size_ = 0;\n        std::cout << \"move \" << size_ << \" ints\\n\";\n    }\n\n    Buffer& operator=(Buffer&& other) noexcept\n    {\n        if (this != &other) {\n            delete[] data_;\n            data_ = other.data_;\n            size_ = other.size_;\n            other.data_ = nullptr;\n            other.size_ = 0;\n        }\n        return *this;\n    }\n\n    std::size_t size() const { return size_; }\n\nprivate:\n    int* data_;\n    std::size_t size_;\n};\n\nint main()\n{\n    Buffer original{1000};\n    Buffer copy = original;              // copy constructor: deep copy\n    Buffer moved = std::move(original);  // move constructor: no allocation\n\n    std::cout << \"copy size = \" << copy.size() << \", moved size = \" << moved.size()\n              << \", original size = \" << original.size() << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Trace the moves",
+        "body": "<p>Observe when allocation, copy and move messages appear.</p>",
+        "task": "Add a move assignment statement that replaces copy with another buffer and observe which operators are called. Then mark the move constructor noexcept and think about why the standard library prefers it.",
+        "hint": "copy = std::move(moved); calls move assignment. noexcept lets std::vector reallocate by moving instead of copying when it needs a strong exception guarantee."
+      },
+      "checks": [
+        {
+          "q": "What does std::move(x) actually do?",
+          "options": [
+            "It physically moves x's bytes into a new object",
+            "It casts x to an rvalue reference so overload resolution can pick a move operation",
+            "It deletes x",
+            "It swaps x with a temporary"
+          ],
+          "answer": 1,
+          "why": "std::move is only a cast; the actual move happens in a move constructor or move assignment that accepts the rvalue reference."
+        },
+        {
+          "q": "After std::string s2 = std::move(s1);, what can you assume about s1?",
+          "options": [
+            "It is unchanged",
+            "It is valid but its value is unspecified",
+            "It is destroyed immediately",
+            "Using it is always undefined behaviour"
+          ],
+          "answer": 1,
+          "why": "A moved-from standard container is valid and destructible but holds an unspecified value."
+        }
+      ],
+      "summaryPoints": [
+        "Move semantics transfer resources from temporaries instead of copying them.",
+        "std::move is a cast to an rvalue reference; it does not perform a move by itself.",
+        "Moved-from objects stay valid but unspecified; mark move operations noexcept."
+      ]
+    }
+  ]
+}

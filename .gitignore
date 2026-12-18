@@ -1,0 +1,11 @@
+build/
+cmake-build-*/
+.cache/
+*.o
+*.a
+*.so
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.DS_Store

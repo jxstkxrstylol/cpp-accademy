@@ -1,0 +1,65 @@
+{
+  "examples": [
+    {
+      "id": "hello-world",
+      "name": "Hello, world",
+      "description": "The smallest complete C++23 program.",
+      "code": "#include <iostream>\n\nint main()\n{\n    std::cout << \"Hello, world!\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "types-arithmetic",
+      "name": "Types and arithmetic",
+      "description": "Integer division versus floating-point division and type sizes.",
+      "code": "#include <iomanip>\n#include <iostream>\n\nint main()\n{\n    int a = 17;\n    int b = 5;\n\n    std::cout << \"17 / 5   = \" << a / b << '\\n';\n    std::cout << \"17 % 5   = \" << a % b << '\\n';\n    std::cout << std::fixed << std::setprecision(2);\n    std::cout << \"17.0 / 5 = \" << static_cast<double>(a) / b << '\\n';\n    std::cout << \"sizeof(int) = \" << sizeof(int) << \" bytes\\n\";\n    std::cout << \"sizeof(double) = \" << sizeof(double) << \" bytes\\n\";\n\n    int large = 2'000'000'000;\n    long long safe = static_cast<long long>(large) + large;\n    std::cout << \"widened sum = \" << safe << '\\n';\n    return 0;\n}"
+    },
+    {
+      "id": "input-output",
+      "name": "Reading input",
+      "description": "Read a name and an age from standard input and print a greeting.",
+      "code": "#include <iostream>\n#include <string>\n\nint main()\n{\n    std::string name;\n    int age = 0;\n\n    std::cout << \"Name: \";\n    std::getline(std::cin, name);\n    std::cout << \"Age: \";\n    std::cin >> age;\n\n    std::cout << \"Hello, \" << name << \"! Next year you will be \" << (age + 1) << \".\\n\";\n    return 0;\n}",
+      "stdin": "Ada Lovelace\n36\n"
+    },
+    {
+      "id": "fizzbuzz",
+      "name": "FizzBuzz",
+      "description": "Classic loop and branching exercise for 1 to 20.",
+      "code": "#include <iostream>\n\nint main()\n{\n    for (int i = 1; i <= 20; ++i) {\n        if (i % 15 == 0)\n            std::cout << \"FizzBuzz\\n\";\n        else if (i % 3 == 0)\n            std::cout << \"Fizz\\n\";\n        else if (i % 5 == 0)\n            std::cout << \"Buzz\\n\";\n        else\n            std::cout << i << '\\n';\n    }\n    return 0;\n}"
+    },
+    {
+      "id": "recursion",
+      "name": "Recursion: Fibonacci",
+      "description": "A recursive function with a base case and two recursive calls.",
+      "code": "#include <iostream>\n\nint fibonacci(int n)\n{\n    if (n <= 1)\n        return n;\n    return fibonacci(n - 1) + fibonacci(n - 2);\n}\n\nint main()\n{\n    for (int i = 0; i <= 10; ++i)\n        std::cout << \"fib(\" << i << \") = \" << fibonacci(i) << '\\n';\n    return 0;\n}"
+    },
+    {
+      "id": "pointers",
+      "name": "Pointers and references",
+      "description": "Modify a variable through a pointer and a reference.",
+      "code": "#include <iostream>\n\nvoid doubleThroughPointer(int *value)\n{\n    if (value != nullptr)\n        *value *= 2;\n}\n\nvoid addOne(int &value)\n{\n    ++value;\n}\n\nint main()\n{\n    int number = 21;\n    doubleThroughPointer(&number);\n    std::cout << \"after pointer: \" << number << '\\n';\n    addOne(number);\n    std::cout << \"after reference: \" << number << '\\n';\n\n    int *nothing = nullptr;\n    doubleThroughPointer(nothing);\n    std::cout << \"null pointer ignored safely\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "vectors-algorithms",
+      "name": "Vectors and algorithms",
+      "description": "Sort, deduplicate and accumulate values with the STL.",
+      "code": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main()\n{\n    std::vector<int> values{7, 3, 9, 3, 1, 7, 4, 9};\n\n    std::sort(values.begin(), values.end());\n    values.erase(std::unique(values.begin(), values.end()), values.end());\n\n    std::cout << \"unique values:\";\n    for (int v : values)\n        std::cout << ' ' << v;\n    std::cout << '\\n';\n\n    const int total = std::accumulate(values.begin(), values.end(), 0);\n    std::cout << \"sum = \" << total << '\\n';\n\n    const auto [smallest, largest] = std::minmax_element(values.begin(), values.end());\n    if (smallest != values.end())\n        std::cout << \"min = \" << *smallest << \", max = \" << *largest << '\\n';\n    return 0;\n}"
+    },
+    {
+      "id": "raii-buffer",
+      "name": "RAII and move semantics",
+      "description": "A small owning buffer class that follows the Rule of Five.",
+      "code": "#include <algorithm>\n#include <cstddef>\n#include <iostream>\n#include <utility>\n\nclass IntBuffer {\npublic:\n    explicit IntBuffer(std::size_t count)\n        : m_data(count > 0 ? new int[count]{} : nullptr), m_size(count) {}\n\n    ~IntBuffer() { delete[] m_data; }\n\n    IntBuffer(const IntBuffer &other)\n        : m_data(other.m_size > 0 ? new int[other.m_size]{} : nullptr), m_size(other.m_size)\n    {\n        std::copy(other.m_data, other.m_data + m_size, m_data);\n    }\n\n    IntBuffer &operator=(const IntBuffer &other)\n    {\n        if (this != &other) {\n            IntBuffer copy(other);\n            swap(copy);\n        }\n        return *this;\n    }\n\n    IntBuffer(IntBuffer &&other) noexcept\n        : m_data(std::exchange(other.m_data, nullptr)), m_size(std::exchange(other.m_size, 0)) {}\n\n    IntBuffer &operator=(IntBuffer &&other) noexcept\n    {\n        if (this != &other) {\n            delete[] m_data;\n            m_data = std::exchange(other.m_data, nullptr);\n            m_size = std::exchange(other.m_size, 0);\n        }\n        return *this;\n    }\n\n    void swap(IntBuffer &other) noexcept\n    {\n        std::swap(m_data, other.m_data);\n        std::swap(m_size, other.m_size);\n    }\n\n    std::size_t size() const { return m_size; }\n    int &operator[](std::size_t index) { return m_data[index]; }\n\nprivate:\n    int *m_data = nullptr;\n    std::size_t m_size = 0;\n};\n\nint main()\n{\n    IntBuffer first(4);\n    first[0] = 10;\n    first[3] = 40;\n\n    IntBuffer copy = first;          // deep copy\n    IntBuffer moved = std::move(copy); // steals the buffer\n\n    std::cout << \"first size = \" << first.size() << \", copy size = \" << copy.size()\n              << \", moved size = \" << moved.size() << '\\n';\n    std::cout << \"moved[0] = \" << moved[0] << \", moved[3] = \" << moved[3] << '\\n';\n    return 0;\n}"
+    },
+    {
+      "id": "templates-expected",
+      "name": "Templates and std::expected",
+      "description": "A function template and C++23 error handling without exceptions.",
+      "code": "#include <charconv>\n#include <expected>\n#include <iostream>\n#include <string>\n#include <string_view>\n\ntemplate <typename T>\nT clampValue(T value, T low, T high)\n{\n    if (value < low)\n        return low;\n    if (value > high)\n        return high;\n    return value;\n}\n\nstd::expected<int, std::string> parseInt(std::string_view text)\n{\n    int result = 0;\n    const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), result);\n    if (ec == std::errc::invalid_argument)\n        return std::unexpected(std::string(\"not a number\"));\n    if (ec == std::errc::result_out_of_range)\n        return std::unexpected(std::string(\"out of range\"));\n    if (ptr != text.data() + text.size())\n        return std::unexpected(std::string(\"trailing characters\"));\n    return result;\n}\n\nint main()\n{\n    std::cout << \"clamp(15, 0, 10) = \" << clampValue(15, 0, 10) << '\\n';\n    std::cout << \"clamp(2.5, 0.0, 1.0) = \" << clampValue(2.5, 0.0, 1.0) << '\\n';\n\n    for (std::string_view input : {\"42\", \"12abc\", \"99999999999999999999\"}) {\n        const auto parsed = parseInt(input);\n        if (parsed)\n            std::cout << input << \" -> \" << *parsed << '\\n';\n        else\n            std::cout << input << \" -> error: \" << parsed.error() << '\\n';\n    }\n    return 0;\n}"
+    },
+    {
+      "id": "bit-manipulation",
+      "name": "Bit manipulation",
+      "description": "Set, clear, toggle and test bits with C++23 std::popcount and std::byteswap.",
+      "code": "#include <bit>\n#include <bitset>\n#include <cstdint>\n#include <iostream>\n\nint main()\n{\n    std::uint32_t flags = 0b0000'1111u;\n\n    flags |= (1u << 4);      // set bit 4\n    flags &= ~(1u << 0);     // clear bit 0\n    flags ^= (1u << 3);      // toggle bit 3\n\n    std::cout << \"flags    = \" << std::bitset<8>(flags) << \" (\" << flags << \")\\n\";\n    std::cout << \"bit 4    = \" << ((flags >> 4) & 1u) << '\\n';\n    std::cout << \"popcount = \" << std::popcount(flags) << '\\n';\n    std::cout << \"byteswap(0x12345678) = 0x\" << std::hex << std::uppercase\n              << std::byteswap(0x12345678u) << std::dec << '\\n';\n    return 0;\n}"
+    }
+  ]
+}

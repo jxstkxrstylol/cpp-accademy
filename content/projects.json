@@ -1,0 +1,511 @@
+{
+  "projects": [
+    {
+      "id": "proj-guess-number",
+      "title": "Number Guessing Game",
+      "level": "Beginner",
+      "stage": "stage1",
+      "estimatedTime": "2-4 hours",
+      "summary": "Build a small interactive game that uses loops, conditions and input validation.",
+      "description": "The computer chooses a secret number between 1 and 100. The player repeatedly guesses until they find it, and the program tells them whether each guess is too low, too high or correct. This project cements control flow and careful input handling.",
+      "requirements": [
+        "Choose a secret integer in the inclusive range 1 to 100 at program start.",
+        "Repeatedly prompt the player for a guess and read it from std::cin.",
+        "Print 'Too low', 'Too high' or 'Correct!' after each valid guess.",
+        "When the guess is correct, print the total number of attempts and stop.",
+        "Reject guesses outside 1-100 with a message and do not count them as attempts.",
+        "Recover from non-numeric input (letters) without an infinite loop: clear std::cin and ignore the rest of the line."
+      ],
+      "constraints": [
+        "Put the input-and-validate step in its own function, for example int readGuess(int low, int high).",
+        "Use no global variables; pass state through function parameters and return values.",
+        "The game must terminate on end-of-input (EOF) with a friendly message instead of looping forever."
+      ],
+      "acceptance": [
+        "A secret of 50: guesses 25 (too low), 75 (too high), 50 (correct) produce the right hints and report 3 attempts.",
+        "Typing 'abc' prints an error, asks again and the program continues normally.",
+        "Typing 0 or 101 is rejected without increasing the attempt counter."
+      ],
+      "hints": [
+        "Start with a fixed secret such as 50 while you test the loop, then switch to a random number later.",
+        "For randomness use std::mt19937 seeded with std::random_device and std::uniform_int_distribution<int>.",
+        "When std::cin >> guess fails, call std::cin.clear() and std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n')."
+      ],
+      "lessons": [
+        "s1-l6",
+        "s1-l7",
+        "s1-l8",
+        "s2-l1",
+        "s2-l2"
+      ],
+      "starter": "// Project: Number Guessing Game\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the number guessing game\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-calculator",
+      "title": "Command-line Calculator",
+      "level": "Beginner",
+      "stage": "stage2",
+      "estimatedTime": "3-5 hours",
+      "summary": "Practise functions and branching by building a calculator that keeps running until the user quits.",
+      "description": "Build a calculator that reads simple binary expressions such as '12.5 * 4' from standard input and prints the result. It keeps accepting expressions until the user enters q. Each operator is implemented in its own function.",
+      "requirements": [
+        "Read lines of the form <number> <operator> <number> where operator is one of + - * / %.",
+        "Support floating-point operands for + - * / and integer-only % (reject fractional operands with a clear message).",
+        "Implement each arithmetic operation in a separate function.",
+        "Reject division or modulo by zero with a clear error message and keep running.",
+        "Reject unknown operators and malformed input without crashing.",
+        "Exit cleanly when the user types q or when input ends."
+      ],
+      "constraints": [
+        "main should handle the loop and call small helper functions for parsing and computing; keep main under roughly 40 lines.",
+        "Do not use global variables.",
+        "Print floating-point results with std::fixed and std::setprecision(2)."
+      ],
+      "acceptance": [
+        "Input '12.5 * 4' prints '50.00'.",
+        "'7 % 2' prints '1' and '7.5 % 2' reports an error.",
+        "'5 / 0' reports division by zero and the next expression is still processed.",
+        "Unknown operators such as '^' are reported as unsupported."
+      ],
+      "hints": [
+        "Read a whole line with std::getline, then parse it with std::istringstream.",
+        "Remember that integer remainder is only defined for integer operands.",
+        "A helper bool readExpression(const std::string& line, double& left, char& op, double& right) keeps parsing out of main."
+      ],
+      "lessons": [
+        "s1-l5",
+        "s1-l7",
+        "s1-l8",
+        "s2-l1",
+        "s2-l2",
+        "s2-l3"
+      ],
+      "starter": "// Project: Command-line Calculator\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the calculator\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-text-adventure",
+      "title": "Text Adventure Engine",
+      "level": "Beginner",
+      "stage": "stage2",
+      "estimatedTime": "4-6 hours",
+      "summary": "Combine structs, vectors, strings and functions into a small explorable world.",
+      "description": "Create a text adventure with at least four connected rooms. The player moves between rooms, picks up and drops items, checks their inventory and can win by reaching the goal with the right item. Commands are typed at a prompt.",
+      "requirements": [
+        "Define a Room struct with a name, description, a map or fixed array of exits and a list of items in the room.",
+        "Define at least four rooms connected in both directions where it makes sense.",
+        "Support the commands look, go <direction>, take <item>, drop <item>, inventory, help and quit.",
+        "Keep the player's current room and inventory in variables inside main or a small Game struct.",
+        "At least three items exist; one of them is required to win in a specific room.",
+        "Handle unknown commands, missing items and blocked exits with helpful messages instead of crashing."
+      ],
+      "constraints": [
+        "Use std::string, std::vector and structs from the standard library; avoid raw owning pointers.",
+        "Write one function per command (for example look, go, take, drop, inventory).",
+        "Do not hardcode the whole game inside main."
+      ],
+      "acceptance": [
+        "Walking through the four rooms in sequence with valid commands updates descriptions and exits correctly.",
+        "Taking an item removes it from the room and adds it to the inventory; dropping does the reverse.",
+        "Trying to take an item that is not there prints a clear message.",
+        "Reaching the goal room with the required item prints a victory message; without it, a hint is printed."
+      ],
+      "hints": [
+        "Start with a fixed array or std::vector<Room> and connect rooms with integer indices or names.",
+        "Use std::istringstream to split a command line into a verb and an argument.",
+        "Get 'look', 'go' and 'quit' working before adding items."
+      ],
+      "lessons": [
+        "s2-l4",
+        "s2-l5",
+        "s2-l6",
+        "s2-l7",
+        "s2-l8"
+      ],
+      "starter": "// Project: Text Adventure Engine\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the text adventure\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-inventory-manager",
+      "title": "Warehouse Inventory Manager",
+      "level": "Intermediate",
+      "stage": "stage4",
+      "estimatedTime": "4-6 hours",
+      "summary": "Design classes with encapsulation and const-correctness to manage stock items and their value.",
+      "description": "Build a console inventory system for a small warehouse. The program presents a menu loop and lets the user add, remove, restock and list items, search by name and see low-stock warnings and total stock value.",
+      "requirements": [
+        "Create an Item class with private fields: id, name, quantity and unit price in cents.",
+        "Create an Inventory class that stores items and provides addItem, removeItem, restock, findByName, lowStock and totalValue.",
+        "Prevent duplicate IDs: adding an existing ID reports an error, or updates the quantity if you document that choice.",
+        "Validate all inputs: negative quantities and prices are rejected, restock amounts must be positive.",
+        "Provide a text menu with at least: add, remove, restock, list all, find, low stock report, total value, quit.",
+        "Make query member functions const; keep all data members private."
+      ],
+      "constraints": [
+        "Use std::vector or std::map inside Inventory; do not manage heap memory manually.",
+        "No global variables; put the menu loop in main and operations in the classes.",
+        "Prices are stored as integer cents so totals never suffer floating-point rounding errors."
+      ],
+      "acceptance": [
+        "Adding an item then listing shows its ID, name, quantity and price.",
+        "Removing an item that does not exist prints an error and changes nothing.",
+        "lowStock(threshold) lists exactly the items whose quantity is below the threshold.",
+        "totalValue sums quantity * unitPrice across all items."
+      ],
+      "hints": [
+        "Start with Item and Inventory, then write a temporary main that exercises the methods before building the menu.",
+        "Format cents for display as cents / 100 and cents % 100 with std::setw(2) and std::setfill('0').",
+        "Keep the low-stock threshold configurable as a parameter rather than a hardcoded value."
+      ],
+      "lessons": [
+        "s4-l1",
+        "s4-l2",
+        "s4-l3",
+        "s4-l6",
+        "s4-l7"
+      ],
+      "starter": "// Project: Warehouse Inventory Manager\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the inventory manager\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-bank-accounts",
+      "title": "Bank Account Hierarchy",
+      "level": "Intermediate",
+      "stage": "stage4",
+      "estimatedTime": "5-7 hours",
+      "summary": "Apply inheritance, polymorphism and RAII to a small banking simulation.",
+      "description": "Model a bank with an abstract Account base class and two concrete account types. Operations go through base-class pointers, and the accounts are owned by smart pointers so cleanup is automatic.",
+      "requirements": [
+        "Define an abstract Account class with account number, owner name, balance in cents, and pure virtual withdraw and describe functions, plus a virtual destructor.",
+        "Implement SavingsAccount with an interest rate and an applyInterest function; withdrawals may not overdraw the account.",
+        "Implement CheckingAccount with an overdraft limit; withdrawals may use the overdraft but not exceed it.",
+        "Store accounts in a std::vector<std::unique_ptr<Account>> and operate on them polymorphically.",
+        "Provide a menu loop: open account, deposit, withdraw, apply interest to all savings accounts, show all accounts, quit.",
+        "Reject invalid amounts (zero or negative) and report failed withdrawals without changing balances."
+      ],
+      "constraints": [
+        "All money is stored as std::int64_t cents; never use double for balances.",
+        "All account objects are owned by std::unique_ptr; do not use raw new/delete in main.",
+        "Base-class functions that derived classes override must be virtual; the destructor must be virtual."
+      ],
+      "acceptance": [
+        "Opening a savings and a checking account and showing all accounts prints each type with its balance and type-specific detail.",
+        "Withdrawing more than a savings balance fails with a message; checking succeeds within its overdraft.",
+        "Applying interest raises only savings balances by the correct rounded amount.",
+        "When the program exits, every account is destroyed automatically through the base-class virtual destructor (no leaks)."
+      ],
+      "hints": [
+        "Make describe() return a std::string so main can stay generic.",
+        "Store the interest rate as an integer basis-points value (for example 250 = 2.50%) or a double clearly documented as a rate, not money.",
+        "dynamic_cast is not needed if every operation you call is virtual on Account."
+      ],
+      "lessons": [
+        "s4-l2",
+        "s4-l4",
+        "s4-l5",
+        "s4-l6",
+        "s5-l5"
+      ],
+      "starter": "// Project: Bank Account Hierarchy\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the bank account hierarchy\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-dynamic-array",
+      "title": "Template Dynamic Array",
+      "level": "Intermediate",
+      "stage": "stage5",
+      "estimatedTime": "5-8 hours",
+      "summary": "Reimplement std::vector's core as a Rule-of-Five template class to prove you understand ownership and templates.",
+      "description": "Write a class template DynArray<T> that owns a contiguous, dynamically allocated array and behaves like a minimal vector. Managing construction, copying, moving and destruction yourself is the best way to internalise RAII and move semantics.",
+      "requirements": [
+        "Provide constructors: default, explicit DynArray(std::size_t count), copy constructor, move constructor and initializer-list constructor.",
+        "Implement copy assignment and move assignment with correct self-assignment handling and the strong exception guarantee for copying.",
+        "Provide destructor that releases storage; support push_back, pop_back, clear, reserve, size, capacity, empty, operator[] and at (throws std::out_of_range).",
+        "Provide begin/end and const begin/end so the container works in range-based for loops.",
+        "push_back grows capacity geometrically (for example double, with a sensible initial capacity) and preserves existing elements.",
+        "Test with int and with std::string, and compile with -Wall -Wextra -Wpedantic without warnings. Run under -fsanitize=address,undefined to confirm there are no leaks or out-of-bounds accesses."
+      ],
+      "constraints": [
+        "Do not use std::vector or any other standard container for the storage; use new[] and delete[].",
+        "Use std::copy/std::copy_n/std::move carefully during reallocation and copying.",
+        "Move operations must leave the source in a valid, destructible state (size 0, nullptr storage)."
+      ],
+      "acceptance": [
+        "push_back 1,000 elements in a loop: size is 1000 and all values are correct.",
+        "Copying an array gives two independent copies; modifying one does not affect the other.",
+        "Moving an array transfers the buffer, leaves the source empty, and does not copy elements (check with a counting element type).",
+        "at() throws std::out_of_range for an invalid index and no leaks occur under the sanitizers."
+      ],
+      "hints": [
+        "Write the destructor and copy/move operations first, test with a small main, then add grow/reallocation.",
+        "In push_back, allocate new storage first and copy elements before deleting the old buffer, so a failed allocation leaves the array unchanged.",
+        "reinterpret_cast or std::allocator is not needed: new T[capacity] value-initialises elements, which is acceptable for this project."
+      ],
+      "lessons": [
+        "s5-l1",
+        "s4-l2",
+        "s4-l6",
+        "s4-l7",
+        "s3-l6"
+      ],
+      "starter": "// Project: Template Dynamic Array\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement DynArray<T>\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-linked-structures",
+      "title": "Linked List, Stack and Queue",
+      "level": "Intermediate",
+      "stage": "stage5",
+      "estimatedTime": "5-7 hours",
+      "summary": "Build pointer-based data structures from scratch and see how containers can be composed.",
+      "description": "Implement a singly linked list template, then build a stack and a queue on top of it. This exercises nodes, ownership, pointer rewiring and templates without using the standard containers for storage.",
+      "requirements": [
+        "Implement template<class T> class LinkedList with a nested Node struct and push_front, pop_front, push_back, insertAfter (or insert at index), erase, find, reverse, size and print.",
+        "Correctly update head and tail pointers in every operation and free removed nodes.",
+        "Implement template<class T> class Stack using your linked list with push, pop, top, empty and size.",
+        "Implement template<class T> class Queue using your linked list (or two stacks) with enqueue, dequeue, front, empty and size.",
+        "Handle edge cases: popping an empty stack or queue throws std::underflow_error (or returns std::optional).",
+        "Test with int and std::string; run under -fsanitize=address,undefined with zero errors."
+      ],
+      "constraints": [
+        "Do not use std::list, std::vector, std::stack or std::queue for the internal storage.",
+        "You may use std::unique_ptr<Node> for next pointers instead of raw pointers; either choice is fine if ownership is clear and there are no leaks.",
+        "reverse() must relink pointers, not copy values into a new container."
+      ],
+      "acceptance": [
+        "Pushing 1, 2, 3 and then popping prints 3, 2, 1 for the stack.",
+        "Enqueue 1, 2, 3 and dequeue twice leaves front() == 3.",
+        "reverse() on an empty list, a one-element list and a five-element list all produce the correct order.",
+        "No leaks or invalid reads under the sanitizers."
+      ],
+      "hints": [
+        "Draw the node arrows on paper for push_front, pop_front, push_back and erase before coding them.",
+        "Reversing a list needs three pointers: previous, current and next.",
+        "Implement Stack first because it only needs push_front/pop_front."
+      ],
+      "lessons": [
+        "s5-l1",
+        "s3-l2",
+        "s3-l6",
+        "s4-l6"
+      ],
+      "starter": "// Project: Linked List, Stack and Queue\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the linked data structures\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-word-frequency",
+      "title": "Word Frequency Analyzer",
+      "level": "Intermediate",
+      "stage": "stage5",
+      "estimatedTime": "3-5 hours",
+      "summary": "Use associative containers, algorithms and lambdas to analyse arbitrary text.",
+      "description": "Read all text from standard input, split it into words, normalise them and report the most frequent words. This is a realistic use of std::map/unordered_map, sorting with custom comparators and algorithms such as std::transform.",
+      "requirements": [
+        "Read the entire standard input into a string and convert letters to lowercase.",
+        "Split the text into words on any non-alphanumeric character; ignore empty tokens.",
+        "Count each distinct word with a suitable associative container.",
+        "Print the total word count, the number of unique words, and the top 10 words sorted by count descending, then alphabetically for ties.",
+        "Accept an optional limit as the first command-line argument, or default to 10.",
+        "Handle empty input gracefully with a clear message and exit code 0."
+      ],
+      "constraints": [
+        "Use the STL: std::map or std::unordered_map, std::vector, std::sort, std::transform and lambdas.",
+        "Write a function to normalise a token and another to print the report instead of putting everything in main.",
+        "No manual new/delete."
+      ],
+      "acceptance": [
+        "Input 'the cat and the hat' reports 5 words, 4 unique words, and 'the' first with count 2.",
+        "Punctuation, capital letters and multiple spaces do not create separate tokens or empty words.",
+        "Words with equal counts appear in alphabetical order.",
+        "Empty input prints a friendly message and exits normally."
+      ],
+      "hints": [
+        "Use std::isalnum with static_cast<unsigned char> to avoid undefined behavior on negative chars.",
+        "Look up how to pass a custom comparator lambda to std::sort when sorting pairs.",
+        "Count with std::unordered_map for speed, then copy into a vector of pairs before sorting."
+      ],
+      "lessons": [
+        "s5-l2",
+        "s5-l3",
+        "s2-l5",
+        "s2-l6"
+      ],
+      "starter": "// Project: Word Frequency Analyzer\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the word frequency analyzer\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-memory-allocator",
+      "title": "Arena and Free-List Allocators",
+      "level": "Advanced",
+      "stage": "stage5",
+      "estimatedTime": "6-10 hours",
+      "summary": "Build your own allocators over raw byte buffers and construct real objects in them with placement new.",
+      "description": "Kernels and game engines often allocate memory in bulk and carve it up themselves. In this project you implement two allocators over user-provided buffers and use placement new to create and destroy non-trivial objects such as std::string.",
+      "requirements": [
+        "Implement an Arena allocator constructed over a caller-supplied buffer and size.",
+        "Provide allocate(size, alignment) returning aligned memory, reset() to reclaim everything at once, and used()/capacity()/allocationCount() statistics.",
+        "Implement a Pool or free-list allocator for fixed-size, fixed-alignment blocks with allocate(), deallocate(ptr), and statistics; handle exhaustion and double-free detection.",
+        "Correctly respect alignment using std::align or manual pointer arithmetic with std::uintptr_t.",
+        "Demonstrate both allocators by constructing and destroying objects with placement new and explicit destructor calls, including std::string objects.",
+        "Write a stress test that performs at least 100,000 allocate/free cycles and reports statistics; build with -fsanitize=address,undefined and confirm no errors."
+      ],
+      "constraints": [
+        "Do not call malloc, new or delete inside the allocator itself; only placement new for object construction.",
+        "Use std::byte or unsigned char for the backing storage and std::uintptr_t for alignment calculations.",
+        "Objects must be destroyed explicitly before the allocator memory is reused."
+      ],
+      "acceptance": [
+        "Allocating a char and then a double from the arena returns a suitably aligned address for the double.",
+        "Reset makes the whole arena available again with zero live allocations.",
+        "The free-list allocator reuses freed blocks and reports exhaustion when the pool is full.",
+        "The stress test completes quickly with consistent used-space statistics under the sanitizers."
+      ],
+      "hints": [
+        "Keep a header before each allocation in the arena storing its size, or require reset-only discipline and skip headers.",
+        "For the free list, store the next-free pointer inside the free block itself.",
+        "Use std::launder on pointers returned by placement new when strict standard conformance matters."
+      ],
+      "lessons": [
+        "s3-l1",
+        "s3-l5",
+        "s3-l6",
+        "s4-l2",
+        "s4-l6",
+        "s5-l5"
+      ],
+      "starter": "// Project: Arena and Free-List Allocators\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the arena and free-list allocators\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-binary-inspector",
+      "title": "Binary and Endianness Inspector",
+      "level": "Intermediate",
+      "stage": "stage6",
+      "estimatedTime": "4-6 hours",
+      "summary": "Make the representation of numbers visible: bits, bytes, two's complement and IEEE-754 fields.",
+      "description": "Write a command-line tool that inspects how integers and doubles are stored in memory. It prints values in binary and hexadecimal, shows their byte order, decodes IEEE-754 doubles and demonstrates two's complement negation.",
+      "requirements": [
+        "Print an unsigned 32-bit integer in decimal, hexadecimal and as a group of 32 bits.",
+        "Show the bytes of a 32-bit integer and of a double in memory order and label whether the machine is little-endian or big-endian (use std::endian).",
+        "Decode a double using std::bit_cast<std::uint64_t> into sign, exponent and mantissa fields and print each field in binary and hex.",
+        "Show the two's complement representation of a negative int by converting with std::bit_cast<std::uint32_t> or std::make_unsigned.",
+        "Accept values interactively or as command-line arguments, and keep running until the user quits.",
+        "Print the padding matter: report sizeof and alignof for a small struct of your choice to illustrate layout."
+      ],
+      "constraints": [
+        "Use std::bit_cast for type punning; do not dereference reinterpret_cast pointers to different types.",
+        "Make the byte dump work for the host endianness you detect with std::endian, not a hardcoded guess.",
+        "Keep formatting helpers separate from main."
+      ],
+      "acceptance": [
+        "Input 255 prints 0xff and 00000000 00000000 00000000 11111111.",
+        "On a little-endian machine, the bytes of 0x12345678 print as 78 56 34 12 in memory order.",
+        "Decoding 1.0 reports sign 0, exponent 01111111111 (1023) and mantissa 0.",
+        "The sign/exponent/mantissa fields of std::bit_cast<std::uint64_t>(value) reassemble to the original bits."
+      ],
+      "hints": [
+        "std::bitset<32> can format a binary string quickly, or write a loop that shifts and tests bits from high to low.",
+        "For IEEE-754 double: sign is bit 63, exponent is bits 62-52, mantissa is bits 51-0.",
+        "Use std::memcpy into a std::array<std::uint8_t, sizeof(T)> to inspect object representation bytes."
+      ],
+      "lessons": [
+        "s6-l1",
+        "s6-l2",
+        "s6-l3",
+        "s6-l4",
+        "s6-l5",
+        "s6-l6",
+        "s5-l9"
+      ],
+      "starter": "// Project: Binary and Endianness Inspector\n// Read the full requirements in the Projects tab before you start.\n#include <iostream>\n\nint main()\n{\n    std::cout << \"TODO: implement the binary inspector\\n\";\n    return 0;\n}"
+    },
+    {
+      "id": "proj-freestanding-hello",
+      "title": "Freestanding x86_64 Kernel: Hello, Metal",
+      "level": "Advanced",
+      "stage": "stage7",
+      "estimatedTime": "8-15 hours",
+      "summary": "Build and boot your first freestanding C++ kernel image in QEMU: no operating system, no standard library, just your code.",
+      "description": "Write a minimal 64-bit kernel that prints a message to the screen or serial port and halts. You will use a linker script, freestanding compiler flags, your own runtime helpers and an existing bootloader protocol (Limine, Multiboot2 with GRUB, or your own bootloader). This is the graduation exercise for stage 7.",
+      "requirements": [
+        "Produce a kernel.elf built from C++ and a small amount of assembly, using a custom linker script with an ENTRY symbol and sections at a known address.",
+        "Compile with -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -mno-red-zone and link with -nostdlib.",
+        "Provide your own memcpy, memset, memmove and memcmp because the compiler may emit calls to them.",
+        "Implement a console output path: either a framebuffer via the bootloader's boot information, VGA text memory at 0xB8000, or the COM1 serial port.",
+        "Print at least 'Hello from C++' and a line showing a value computed at runtime, then halt the CPU with interrupts disabled.",
+        "Provide build targets for kernel.elf, a bootable image (ISO or disk image) and a run target that launches QEMU with the image. Document the exact command in a README.",
+        "Verify that the kernel runs in QEMU and produces the expected output, either on screen or on the serial console."
+      ],
+      "constraints": [
+        "The kernel must not make Linux system calls or link against libc/libstdc++.",
+        "Do not rely on the 128-byte red zone or on compiler-generated stack protector code.",
+        "Prefer an existing bootloader protocol (Limine or Multiboot2/GRUB) over writing a bootloader at the same time.",
+        "Keep the first milestone tiny: get a single character on screen before adding anything else."
+      ],
+      "acceptance": [
+        "QEMU boots the image without triple-faulting or rebooting.",
+        "The string 'Hello from C++' appears on the chosen output device.",
+        "A runtime-computed value (for example 6 * 7) is printed correctly, proving your code is actually executing.",
+        "The kernel halts cleanly and does not return from the entry function."
+      ],
+      "hints": [
+        "Use Limine or GRUB with a minimal configuration file first; switch to a custom bootloader only as a separate project.",
+        "If nothing appears, test serial output early with QEMU -serial stdio; it is easier to debug than a framebuffer.",
+        "Inspect kernel.elf with readelf -h -l and objdump -h to verify the entry point and section addresses match the linker script.",
+        "If the machine reboots immediately, the CPU likely hit a triple fault: check the entry code, stack setup and IDT/GDT requirements of your boot protocol."
+      ],
+      "lessons": [
+        "s7-l1",
+        "s7-l2",
+        "s7-l3",
+        "s7-l4",
+        "s7-l6",
+        "s7-l7",
+        "s7-l9",
+        "s7-l10"
+      ],
+      "starter": "// Project: Freestanding x86_64 Kernel - Hello, Metal\n// Read the full requirements in the Projects tab before you start.\n// Build this project outside the Playground: it needs a linker script,\n// a bootloader protocol and a freestanding toolchain, and it runs in QEMU.\n#include <cstdint>\n\nextern \"C\" [[noreturn]] void kernel_main()\n{\n    // TODO: initialise your output device, print \"Hello from C++\" and halt\n    for (;;)\n        __asm__ volatile(\"hlt\");\n}"
+    },
+    {
+      "id": "proj-bootloader-roadmap",
+      "title": "Bootloader to Scheduler Roadmap",
+      "level": "Advanced",
+      "stage": "stage7",
+      "estimatedTime": "multi-week",
+      "summary": "Plan and execute the milestones that take a hobby kernel from a 512-byte boot sector to user-mode programs.",
+      "description": "This is a structured roadmap rather than a single program. Work through the milestones in order, each verified in an emulator, keeping notes on what you learned. You may use a bootloader like Limine to start at milestone 3, or write your own boot sector to experience milestones 1 and 2 up close.",
+      "requirements": [
+        "Milestone 1 - Boot sector: a 512-byte real-mode boot sector that prints a message using firmware video services and halts; inspect it with a disassembler.",
+        "Milestone 2 - Mode switch: enter 32-bit protected mode with a GDT, then 64-bit long mode with page tables, and jump to a 64-bit kernel entry.",
+        "Milestone 3 - Kernel console and panic: a working C++ kernel with serial and/or framebuffer output, a panic macro and a linker-defined kernel range.",
+        "Milestone 4 - Interrupts and timer: set up the IDT, exception handlers, a timer interrupt and a keyboard or serial interrupt handler.",
+        "Milestone 5 - Physical and virtual memory: parse the boot memory map, implement a frame allocator, kernel page tables and a kernel heap.",
+        "Milestone 6 - Threads and scheduling: kernel threads with context switching and a round-robin scheduler driven by the timer interrupt.",
+        "Milestone 7 - User mode: a simple system call interface, one user-mode program and a clean transition between ring 3 and ring 0.",
+        "Maintain a NOTES.md recording, for each milestone, how you tested it and what failed first; mark each milestone complete in the app only after it runs in QEMU."
+      ],
+      "constraints": [
+        "Do not skip verification in QEMU for any milestone; 'it compiles' is not evidence a kernel works.",
+        "Keep each milestone in its own git commit so you can bisect regressions.",
+        "Do not copy a complete kernel; implement each subsystem yourself, using documentation and specifications as references."
+      ],
+      "acceptance": [
+        "Milestone 1: QEMU shows your message from the boot sector.",
+        "Milestone 2: 64-bit code executes and writes a marker to the screen.",
+        "Milestone 4: a timer interrupt counter increases and a caught exception prints a register dump instead of rebooting.",
+        "Milestone 6: two kernel threads alternate output, proving preemptive scheduling.",
+        "Milestone 7: a ring-3 program performs a write syscall and exits back to the kernel."
+      ],
+      "hints": [
+        "Use the OSDev wiki and the Intel Software Developer's Manual as your primary references; keep QEMU's debug logs (-d int,cpu_reset) handy.",
+        "Build up page tables carefully: identity-map the first few gigabytes with 2 MiB huge pages first, then add finer mappings.",
+        "Test context switching in a single thread first (save and restore the same thread), then add a second thread."
+      ],
+      "lessons": [
+        "s7-l1",
+        "s7-l2",
+        "s7-l3",
+        "s7-l4",
+        "s7-l5",
+        "s7-l6",
+        "s7-l7",
+        "s7-l8",
+        "s7-l9",
+        "s7-l10"
+      ],
+      "starter": "// Project: Bootloader to Scheduler Roadmap\n// Read the milestone list in the Projects tab before you start.\n// This roadmap spans several programs; keep a NOTES.md as you go."
+    }
+  ]
+}

@@ -1,0 +1,626 @@
+{
+  "id": "stage5",
+  "number": 5,
+  "title": "Advanced C++",
+  "icon": "sparkles",
+  "color": "#A78BFA",
+  "subtitle": "Templates, the standard library, ownership, errors and the modern C++23 toolbox.",
+  "description": "Write generic, reusable and safe code with templates, STL containers and algorithms, smart pointers, exceptions, const correctness and C++23 features.",
+  "lessons": [
+    {
+      "id": "s5-l1",
+      "title": "Templates",
+      "minutes": 15,
+      "summary": "Write code once and let the compiler generate type-specific versions for you.",
+      "objectives": [
+        "Write function templates and class templates.",
+        "Use concepts to constrain template parameters.",
+        "Explain when templates are instantiated and why they live in headers."
+      ],
+      "sections": [
+        {
+          "title": "Generic code at compile time",
+          "body": "<p>A <b>template</b> describes a family of functions or classes parameterised by types (or values). The compiler instantiates a separate version for each set of template arguments you use. This is <b>compile-time polymorphism</b>: calls are resolved statically and can be inlined, with no virtual dispatch cost. The standard library is built almost entirely from templates: <code>std::vector&lt;T&gt;</code>, <code>std::sort</code>, <code>std::unique_ptr&lt;T&gt;</code>.</p><p>Because the compiler needs the full template body to instantiate it, templates are usually defined in headers. Template errors can be verbose; <b>concepts</b> and <code>requires</code> clauses state the requirements on a type up front and produce far clearer diagnostics.</p>"
+        },
+        {
+          "title": "Constrained templates",
+          "body": "<p><code>template &lt;typename T&gt; requires Addable&lt;T&gt;</code> or the abbreviated form <code>void print(const Addable auto&amp; value)</code> restricts which types may be used. Constraints document intent and let overload resolution choose the most specialised template. Use templates when the algorithm is identical across types; use virtual functions when the choice must happen at runtime.</p>"
+        }
+      ],
+      "code": {
+        "title": "templates.cpp",
+        "source": "#include <concepts>\n#include <iostream>\n#include <string>\n\ntemplate <typename T>\nT maxOf(T a, T b)\n{\n    return a > b ? a : b;\n}\n\ntemplate <typename T>\nclass Box {\npublic:\n    explicit Box(T value) : value_(std::move(value)) {}\n    const T& get() const { return value_; }\n    void set(T value) { value_ = std::move(value); }\nprivate:\n    T value_;\n};\n\ntemplate <typename T>\nconcept Addable = requires(T a, T b) {\n    { a + b } -> std::convertible_to<T>;\n};\n\ntemplate <Addable T>\nT sumPair(const T& a, const T& b)\n{\n    return a + b;\n}\n\nint main()\n{\n    std::cout << maxOf(3, 9) << ' ' << maxOf(2.5, 1.5) << ' ' << maxOf<std::string>(\"a\", \"b\") << '\\n';\n\n    Box<int> number{42};\n    Box<std::string> label{\"kernel\"};\n    number.set(7);\n    std::cout << number.get() << ' ' << label.get() << '\\n';\n\n    std::cout << sumPair(20, 22) << ' ' << sumPair(std::string(\"os-\"), std::string(\"dev\")) << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Write a generic clamp",
+        "body": "<p>Many algorithms are independent of the concrete type.</p>",
+        "task": "Write a template <typename T> T clampValue(T value, T low, T high) that returns value limited to [low, high]. Test it with ints and doubles.",
+        "hint": "Return value < low ? low : (value > high ? high : value). Template argument deduction handles calls like clampValue(15, 0, 10)."
+      },
+      "checks": [
+        {
+          "q": "When is a template instantiated?",
+          "options": [
+            "At program startup",
+            "At compile time for each distinct set of template arguments used",
+            "Every time a function is called at runtime",
+            "Only when virtual functions are called"
+          ],
+          "answer": 1,
+          "why": "The compiler generates a specialised version of the template for each used combination of template arguments."
+        },
+        {
+          "q": "Why are template definitions commonly placed in header files?",
+          "options": [
+            "Headers run faster",
+            "The compiler needs the full definition available wherever it instantiates the template",
+            "The linker cannot read .cpp files",
+            "Templates cannot be compiled separately at all in C++23"
+          ],
+          "answer": 1,
+          "why": "Instantiation happens in each translation unit that uses the template, so the complete definition must be visible there."
+        }
+      ],
+      "summaryPoints": [
+        "Templates generate type-specific code at compile time.",
+        "Concepts express requirements on template parameters and improve errors.",
+        "Use templates for static polymorphism and virtual functions for runtime polymorphism."
+      ]
+    },
+    {
+      "id": "s5-l2",
+      "title": "The STL Containers",
+      "minutes": 15,
+      "summary": "Choose the right standard container for the job instead of hand-rolling storage.",
+      "objectives": [
+        "Pick between sequence containers and associative containers.",
+        "Use map, unordered_map, set and stack/queue appropriately.",
+        "Explain the complexity trade-offs of common operations."
+      ],
+      "sections": [
+        {
+          "title": "Sequence containers",
+          "body": "<p>The standard library provides battle-tested containers with well-defined complexity guarantees. <code>std::array</code> is fixed-size on the stack, <code>std::vector</code> is a resizable contiguous array (best default), <code>std::deque</code> supports fast insertion at both ends, and <code>std::list</code> is a doubly linked list with O(1) splice/insert but poor cache locality. For most tasks, <code>std::vector</code> wins because contiguous memory is friendly to CPU caches.</p><p><code>std::map</code> stores sorted key-value pairs in a balanced tree with O(log n) lookup; <code>std::unordered_map</code> uses a hash table with average O(1) lookup. <code>std::set</code> and <code>std::unordered_set</code> are their key-only counterparts. <code>std::stack</code> and <code>std::queue</code> are adaptors over other containers.</p>"
+        },
+        {
+          "title": "Choosing a container",
+          "body": "<p>Ask three questions: do you need ordering by key, fast lookup by key, or just a sequence? Do you insert and erase in the middle often? Does memory locality matter? In kernel-like code, flat arrays and rings often beat linked nodes. In application code, start with <code>vector</code> and <code>unordered_map</code>, then switch only if measurements demand it.</p>"
+        }
+      ],
+      "code": {
+        "title": "containers.cpp",
+        "source": "#include <iostream>\n#include <map>\n#include <queue>\n#include <string>\n#include <unordered_map>\n#include <vector>\n\nint main()\n{\n    std::vector<std::string> boot{\"firmware\", \"bootloader\", \"kernel\", \"init\"};\n\n    std::map<std::string, int> ordered;\n    std::unordered_map<std::string, int> hashed;\n    for (std::size_t i = 0; i < boot.size(); ++i) {\n        ordered[boot[i]] = static_cast<int>(i);\n        hashed[boot[i]] = static_cast<int>(i);\n    }\n\n    std::cout << \"ordered map:\";\n    for (const auto& [name, index] : ordered)\n        std::cout << ' ' << name << '=' << index;\n    std::cout << '\\n';\n\n    std::cout << \"lookup kernel: ordered=\" << ordered.at(\"kernel\")\n              << \" hashed=\" << hashed.at(\"kernel\") << '\\n';\n    std::cout << \"contains 'shell'? \" << std::boolalpha\n              << (hashed.contains(\"shell\")) << '\\n';\n\n    std::queue<int> pending;\n    pending.push(10);\n    pending.push(20);\n    std::cout << \"queue front=\" << pending.front() << \" size=\" << pending.size() << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Inventory map",
+        "body": "<p>Maps are ideal for counting and looking things up by a key.</p>",
+        "task": "Given a sentence stored in a std::string, use std::map<char, int> to count how many times each letter appears. Print the counts in alphabetical order.",
+        "hint": "Loop over the characters and increment counts[c]. map iterates in sorted key order automatically."
+      },
+      "checks": [
+        {
+          "q": "Which container keeps its keys sorted?",
+          "options": [
+            "std::unordered_map",
+            "std::map",
+            "std::vector",
+            "std::queue"
+          ],
+          "answer": 1,
+          "why": "std::map is an ordered associative container (usually a red-black tree); unordered_map uses hashing."
+        },
+        {
+          "q": "What is the average lookup complexity of std::unordered_map?",
+          "options": [
+            "O(1)",
+            "O(log n)",
+            "O(n)",
+            "O(n log n)"
+          ],
+          "answer": 0,
+          "why": "Hash tables give average constant-time lookup, though worst case can degrade."
+        },
+        {
+          "q": "What does m[\"new key\"] do on a std::map<std::string, int>?",
+          "options": [
+            "Throws an exception",
+            "Inserts a value-initialised int (0) and returns a reference to it",
+            "Returns nullptr",
+            "Fails to compile"
+          ],
+          "answer": 1,
+          "why": "operator[] default-constructs a missing element. Use find or at when you do not want insertion."
+        }
+      ],
+      "summaryPoints": [
+        "Prefer std::vector as your default sequence container for locality and simplicity.",
+        "map is ordered with O(log n) operations; unordered_map offers average O(1) with hashing.",
+        "Use the right container for the access pattern instead of forcing one everywhere."
+      ]
+    },
+    {
+      "id": "s5-l3",
+      "title": "Algorithms",
+      "minutes": 15,
+      "summary": "Use the standard algorithms to express what you want instead of writing loops by hand.",
+      "objectives": [
+        "Apply sort, find, count_if, transform and accumulate.",
+        "Recognise the erase-remove idiom.",
+        "Use ranges algorithms and projections for cleaner code."
+      ],
+      "sections": [
+        {
+          "title": "Loops with names",
+          "body": "<p>The <code>&lt;algorithm&gt;</code> header contains over a hundred algorithms operating on iterator ranges. <code>std::sort</code> orders a range, <code>std::find</code> searches for a value, <code>std::count_if</code> counts elements matching a predicate, <code>std::transform</code> maps each element, and <code>std::accumulate</code> (in <code>&lt;numeric&gt;</code>) folds a range into one value. Using them reduces off-by-one errors and communicates intent.</p><p>Some algorithms rearrange rather than resize: <code>std::remove_if</code> moves unwanted elements to the end and returns the new logical end, so you must follow it with <code>container.erase(newEnd, container.end())</code> — the <b>erase-remove idiom</b>. Ranges algorithms such as <code>std::ranges::sort</code> accept the container directly and support projections.</p>"
+        },
+        {
+          "title": "Complexity and predicates",
+          "body": "<p>Know the cost: <code>std::sort</code> is O(n log n) comparisons, <code>std::find</code> and <code>count_if</code> are O(n). Predicates are small callables — lambdas are ideal: <code>[](int x) { return x % 2 == 0; }</code>. Lambdas capture surrounding variables when needed and inline cleanly.</p>"
+        }
+      ],
+      "code": {
+        "title": "algorithms.cpp",
+        "source": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <string>\n#include <vector>\n\nstruct Task {\n    std::string title;\n    int priority;\n    bool done;\n};\n\nint main()\n{\n    std::vector<int> values{9, 2, 7, 4, 2, 8, 1, 5};\n\n    std::ranges::sort(values);\n    std::cout << \"sorted:\";\n    for (int v : values) std::cout << ' ' << v;\n    std::cout << '\\n';\n\n    std::cout << \"count of 2s = \" << std::count(values.begin(), values.end(), 2) << '\\n';\n    std::cout << \"sum = \" << std::accumulate(values.begin(), values.end(), 0) << '\\n';\n\n    std::vector<int> squares;\n    squares.reserve(values.size());\n    std::ranges::transform(values, std::back_inserter(squares),\n                           [](int v) { return v * v; });\n    std::cout << \"first square = \" << squares.front() << '\\n';\n\n    std::erase_if(values, [](int v) { return v % 2 != 0; });\n    std::cout << \"even only:\";\n    for (int v : values) std::cout << ' ' << v;\n    std::cout << '\\n';\n\n    std::vector<Task> tasks{{\"boot\", 1, false}, {\"paging\", 2, false}, {\"shell\", 3, true}};\n    std::ranges::sort(tasks, std::greater{}, &Task::priority);\n    for (const Task& task : tasks)\n        std::cout << task.priority << \": \" << task.title << (task.done ? \" [done]\" : \"\") << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Compose algorithms",
+        "body": "<p>Algorithms chain together cleanly when each step is a small expression.</p>",
+        "task": "Create a vector of temperatures, copy only values above 20 into another vector with std::ranges::copy_if and std::back_inserter, sort them descending, and print them.",
+        "hint": "std::ranges::sort(hot, std::greater{}); std::ranges::copy_if(temps, std::back_inserter(hot), [](int t){ return t > 20; });"
+      },
+      "checks": [
+        {
+          "q": "What is the time complexity of std::sort in the standard library?",
+          "options": [
+            "O(n)",
+            "O(n log n)",
+            "O(n^2) always",
+            "O(log n)"
+          ],
+          "answer": 1,
+          "why": "std::sort guarantees O(n log n) comparisons in the worst case (introsort)."
+        },
+        {
+          "q": "What does std::remove_if do to a vector?",
+          "options": [
+            "Erases matching elements and shrinks the vector",
+            "Moves unwanted elements to the end and returns a new logical end; you still need erase",
+            "Sorts and removes duplicates",
+            "Returns a new vector"
+          ],
+          "answer": 1,
+          "why": "remove_if only rearranges elements. Pair it with erase, or use C++20 std::erase_if which does both."
+        }
+      ],
+      "summaryPoints": [
+        "Standard algorithms replace hand-written loops with clear, tested operations.",
+        "Lambdas provide inline predicates and transformations.",
+        "Remember erase-remove; C++20 std::erase_if simplifies it."
+      ]
+    },
+    {
+      "id": "s5-l4",
+      "title": "Iterators",
+      "minutes": 14,
+      "summary": "Understand the glue between containers and algorithms: half-open ranges and iterator categories.",
+      "objectives": [
+        "Explain begin/end and the half-open range model.",
+        "Distinguish input, forward, bidirectional and random-access iterators.",
+        "Recognise iterator invalidation and use const iterators."
+      ],
+      "sections": [
+        {
+          "title": "Positions in a container",
+          "body": "<p>An <b>iterator</b> is a generalised pointer that denotes a position in a container. <code>begin()</code> points to the first element and <code>end()</code> points one past the last. Algorithms work on the half-open range <code>[begin, end)</code>: they stop when the iterator equals end. This model handles empty ranges naturally and is why a range-for loop <code>for (auto&amp; x : v)</code> desugars to an iterator loop from <code>begin()</code> to <code>end()</code>.</p><p>Iterators come in categories with increasing power: input (read once), forward (multi-pass), bidirectional (also <code>--</code>), and random access (jump <code>it + n</code>, compare with <code>&lt;</code>). Vectors and arrays provide contiguous random-access iterators; lists provide bidirectional ones; maps provide bidirectional iterators to key-value pairs.</p>"
+        },
+        {
+          "title": "Invalidation and const",
+          "body": "<p>An iterator is only valid while the container's structure permits. Growing a vector may invalidate all its iterators; erasing from a vector invalidates iterators at and after the erased element; erasing from a list invalidates only the erased element's iterator. Using an invalidated iterator is undefined behaviour. <code>cbegin()/cend()</code> return const iterators that prevent modification. <code>std::distance</code> and <code>std::advance</code> work with iterator categories.</p>"
+        }
+      ],
+      "code": {
+        "title": "iterators.cpp",
+        "source": "#include <algorithm>\n#include <iostream>\n#include <list>\n#include <vector>\n\ntemplate <typename Iterator>\nvoid printRange(Iterator first, Iterator last)\n{\n    for (Iterator it = first; it != last; ++it)\n        std::cout << *it << ' ';\n    std::cout << '\\n';\n}\n\nint main()\n{\n    std::vector<int> numbers{4, 8, 15, 16, 23, 42};\n\n    auto it = numbers.begin();\n    std::cout << \"first = \" << *it << \", third = \" << *(it + 2) << '\\n';\n    std::cout << \"distance = \" << (numbers.end() - numbers.begin()) << '\\n';\n\n    printRange(numbers.begin(), numbers.end());\n    printRange(numbers.cbegin(), numbers.cend());   // read-only iterators\n\n    auto found = std::find(numbers.begin(), numbers.end(), 16);\n    if (found != numbers.end())\n        std::cout << \"found 16 at index \" << (found - numbers.begin()) << '\\n';\n\n    std::cout << \"reverse:\";\n    for (auto rit = numbers.rbegin(); rit != numbers.rend(); ++rit)\n        std::cout << ' ' << *rit;\n    std::cout << '\\n';\n\n    std::list<int> chain{1, 2, 3};\n    printRange(chain.begin(), chain.end());\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Erase while iterating",
+        "body": "<p>Iterator-based loops are needed when you must remove elements as you go.</p>",
+        "task": "Write a loop that removes all odd values from a std::list<int> using iterators. Then explain why the same loop on a std::vector would be invalid.",
+        "hint": "it = container.erase(it); returns the next valid iterator; otherwise ++it. For vector, erase shifts elements and invalidates iterators, so use std::erase_if or the erase-remove idiom instead."
+      },
+      "checks": [
+        {
+          "q": "In the half-open range [begin, end), is the element at end part of the range?",
+          "options": [
+            "Yes, it is the last element",
+            "No, end points one past the last element",
+            "Only for vectors",
+            "Only if the container is non-empty"
+          ],
+          "answer": 1,
+          "why": "end denotes one past the last element; the range is empty when begin == end."
+        },
+        {
+          "q": "Which iterators do std::list provide?",
+          "options": [
+            "Random access",
+            "Bidirectional",
+            "Input only",
+            "Contiguous"
+          ],
+          "answer": 1,
+          "why": "A doubly linked list supports ++ and -- but not jumping by n in constant time, so its iterators are bidirectional."
+        },
+        {
+          "q": "What happens to vector iterators after push_back causes reallocation?",
+          "options": [
+            "They remain valid",
+            "They are invalidated",
+            "They automatically point to the new buffer",
+            "They become end iterators"
+          ],
+          "answer": 1,
+          "why": "Reallocation moves elements to new storage, so all iterators, pointers and references into the old buffer are invalidated."
+        }
+      ],
+      "summaryPoints": [
+        "Algorithms operate on half-open iterator ranges [begin, end).",
+        "Iterator categories describe which operations are efficient and available.",
+        "Know which container operations invalidate iterators and never use stale ones."
+      ]
+    },
+    {
+      "id": "s5-l5",
+      "title": "Smart Pointers",
+      "minutes": 15,
+      "summary": "Express ownership clearly with unique_ptr, shared_ptr and weak_ptr — and stop writing raw new/delete.",
+      "objectives": [
+        "Use std::unique_ptr for exclusive ownership and make_unique to create objects.",
+        "Use std::shared_ptr and std::weak_ptr when ownership is shared.",
+        "Explain why smart pointers make RAII automatic and safe."
+      ],
+      "sections": [
+        {
+          "title": "Ownership as a type",
+          "body": "<p>A raw pointer says nothing about who should delete the object. Smart pointers encode ownership in the type system. <code>std::unique_ptr&lt;T&gt;</code> owns its object exclusively: it cannot be copied, only moved, and it deletes the object in its destructor. Create it with <code>std::make_unique&lt;T&gt;(args...)</code>. It has no size overhead compared to a raw pointer and is the default choice for heap objects and polymorphic collections.</p><p><code>std::shared_ptr&lt;T&gt;</code> allows several owners. It keeps a reference count in a control block; the object is deleted when the last shared_ptr goes away. Create with <code>std::make_shared&lt;T&gt;(args...)</code>. Shared ownership has real costs (atomic reference counting, a control block) and cycles: two shared_ptrs pointing at each other never reach zero. Use <code>std::weak_ptr</code> for non-owning observers that can check whether the object is still alive via <code>lock()</code>.</p>"
+        },
+        {
+          "title": "Using smart pointers well",
+          "body": "<p>Prefer <code>std::unique_ptr</code> unless you genuinely need shared ownership. Pass raw pointers or references to functions that only use an object without owning it. For arrays use <code>std::unique_ptr&lt;T[]&gt;</code> or, better, <code>std::vector</code>. Smart pointers are the practical application of RAII to dynamic objects, including in exception-unsafe situations.</p>"
+        }
+      ],
+      "code": {
+        "title": "smart_pointers.cpp",
+        "source": "#include <iostream>\n#include <memory>\n#include <string>\n#include <vector>\n\nclass Device {\npublic:\n    explicit Device(std::string name) : name_(std::move(name))\n    {\n        std::cout << \"register \" << name_ << '\\n';\n    }\n    ~Device()\n    {\n        std::cout << \"remove   \" << name_ << '\\n';\n    }\n    const std::string& name() const { return name_; }\nprivate:\n    std::string name_;\n};\n\nint main()\n{\n    std::vector<std::unique_ptr<Device>> bus;\n    bus.push_back(std::make_unique<Device>(\"timer\"));\n    bus.push_back(std::make_unique<Device>(\"keyboard\"));\n\n    auto owned = std::make_unique<Device>(\"uart\");\n    std::unique_ptr<Device> moved = std::move(owned);   // ownership transfer\n    std::cout << \"owned empty? \" << std::boolalpha << (owned == nullptr) << '\\n';\n    bus.push_back(std::move(moved));\n\n    auto shared = std::make_shared<Device>(\"disk\");\n    std::weak_ptr<Device> observer = shared;\n    std::cout << \"use_count = \" << shared.use_count() << '\\n';\n    {\n        std::shared_ptr<Device> second = shared;\n        std::cout << \"use_count = \" << shared.use_count() << '\\n';\n    }\n\n    if (auto locked = observer.lock())\n        std::cout << \"observer sees \" << locked->name() << '\\n';\n\n    for (const auto& device : bus)\n        std::cout << \"bus device: \" << device->name() << '\\n';\n    return 0;   // all devices removed automatically\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Convert raw ownership",
+        "body": "<p>Think about which entity should own each object.</p>",
+        "task": "Write a function that returns std::unique_ptr<int[]> holding 5 squares (0,1,4,9,16). Print them in main. Notice that you never write delete[].",
+        "hint": "Use std::make_unique<int[]>(5) (value-initialised). Fill elements and return the unique_ptr by value using std::move or just return it (implicit move)."
+      },
+      "checks": [
+        {
+          "q": "Which smart pointer can be copied?",
+          "options": [
+            "std::unique_ptr",
+            "std::shared_ptr",
+            "Both",
+            "Neither"
+          ],
+          "answer": 1,
+          "why": "unique_ptr has exclusive ownership and is move-only; shared_ptr can be copied and bumps the reference count."
+        },
+        {
+          "q": "Why can two shared_ptr objects form a memory leak cycle?",
+          "options": [
+            "shared_ptr cannot be destroyed",
+            "Each keeps the other's reference count above zero, so neither is deleted",
+            "weak_ptr deletes both too early",
+            "The control block is stored on the stack"
+          ],
+          "answer": 1,
+          "why": "A cycle of strong references never reaches a count of zero. Break cycles with weak_ptr."
+        },
+        {
+          "q": "Which creation function should you prefer for shared ownership?",
+          "options": [
+            "new T then shared_ptr<T>(ptr)",
+            "std::make_shared<T>(args...)",
+            "std::make_unique<T>(args...)",
+            "malloc(sizeof(T))"
+          ],
+          "answer": 1,
+          "why": "make_shared allocates object and control block together, avoids double allocation and is exception-safe."
+        }
+      ],
+      "summaryPoints": [
+        "unique_ptr expresses exclusive ownership and is move-only.",
+        "shared_ptr shares ownership with reference counting; weak_ptr observes without owning.",
+        "Prefer make_unique and make_shared, and keep raw pointers non-owning."
+      ]
+    },
+    {
+      "id": "s5-l6",
+      "title": "Exceptions",
+      "minutes": 15,
+      "summary": "Signal and handle errors without scattering error checks through every function.",
+      "objectives": [
+        "Throw and catch exceptions, including custom exception types.",
+        "Explain stack unwinding and how it interacts with RAII.",
+        "Know when noexcept applies and when not to use exceptions."
+      ],
+      "sections": [
+        {
+          "title": "Throwing and catching",
+          "body": "<p>When a function cannot fulfil its contract, it can <code>throw</code> an exception object. Normal execution stops and the runtime searches the call stack for a matching <code>catch</code> handler. If none exists the program terminates. Catch by const reference (<code>catch (const std::exception&amp; e)</code>) to avoid slicing and copies, and order handlers from most specific to most general. Standard exception classes live in <code>&lt;stdexcept&gt;</code>: <code>std::runtime_error</code>, <code>std::invalid_argument</code>, <code>std::out_of_range</code>.</p><p>As the stack unwinds, every fully constructed local object between the throw and the handler is destroyed, running its destructor. That is why RAII and exceptions work together: resources are released automatically even on error paths. Objects that were only partially constructed have their completed members destroyed.</p>"
+        },
+        {
+          "title": "noexcept and alternatives",
+          "body": "<p>Mark functions that never throw as <code>noexcept</code>; move constructors should be noexcept so containers can safely move during reallocation. Do not use exceptions for ordinary control flow — they are for exceptional conditions. In kernels and real-time code exceptions are often disabled (<code>-fno-exceptions</code>) for predictability and size; there you return error codes or a result type such as <code>std::expected</code>.</p>"
+        }
+      ],
+      "code": {
+        "title": "exceptions.cpp",
+        "source": "#include <iostream>\n#include <stdexcept>\n#include <string>\n#include <vector>\n\nclass ConfigError : public std::runtime_error {\npublic:\n    explicit ConfigError(const std::string& message)\n        : std::runtime_error(\"config error: \" + message) {}\n};\n\nint parsePort(const std::string& text)\n{\n    const int port = std::stoi(text);          // may throw std::invalid_argument\n    if (port < 1 || port > 65535)\n        throw ConfigError(\"port out of range: \" + text);\n    return port;\n}\n\nint main()\n{\n    std::vector<std::string> inputs{\"8080\", \"70000\", \"abc\", \"443\"};\n    for (const std::string& input : inputs) {\n        try {\n            std::cout << \"port \" << input << \" -> \" << parsePort(input) << '\\n';\n        } catch (const ConfigError& error) {\n            std::cout << \"rejected: \" << error.what() << '\\n';\n        } catch (const std::exception& error) {\n            std::cout << \"parse failed for \" << input << \": \" << error.what() << '\\n';\n        }\n    }\n    std::cout << \"done\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Safe division",
+        "body": "<p>Exceptions separate the happy path from error handling.</p>",
+        "task": "Write a function double divide(double a, double b) that throws std::invalid_argument(\"division by zero\") when b == 0. Loop over several pairs, catching and printing errors, then continue processing.",
+        "hint": "Check b == 0.0 before dividing. Catch by const std::exception& (or const std::invalid_argument&) and print e.what()."
+      },
+      "checks": [
+        {
+          "q": "What happens to local RAII objects when an exception propagates through their scope?",
+          "options": [
+            "They are leaked",
+            "Their destructors run during stack unwinding",
+            "They are moved to the heap",
+            "Nothing; the program always terminates immediately"
+          ],
+          "answer": 1,
+          "why": "Unwinding destroys every fully constructed automatic object between the throw point and the handler."
+        },
+        {
+          "q": "Why catch exceptions by const reference?",
+          "options": [
+            "To allow modifying the exception",
+            "To avoid copying and prevent object slicing of derived exceptions",
+            "Because catching by value does not compile",
+            "To rethrow automatically"
+          ],
+          "answer": 1,
+          "why": "const T& binds to derived exceptions without slicing and avoids copies."
+        },
+        {
+          "q": "Why should move constructors be noexcept?",
+          "options": [
+            "So they can throw on allocation failure",
+            "So containers can move elements instead of copying when strong exception safety is needed",
+            "It makes them run at compile time",
+            "It is required for all member functions"
+          ],
+          "answer": 1,
+          "why": "If a move could throw, a vector reallocation might not be able to restore the original state, so it copies instead."
+        }
+      ],
+      "summaryPoints": [
+        "throw transfers control to a matching catch along the call stack.",
+        "Stack unwinding runs destructors, making RAII exception-safe.",
+        "Catch by const reference; mark non-throwing moves noexcept; avoid exceptions when they are disabled."
+      ]
+    },
+    {
+      "id": "s5-l7",
+      "title": "Const Correctness",
+      "minutes": 15,
+      "summary": "Let the compiler enforce what should not change, and compute values at compile time.",
+      "objectives": [
+        "Apply const to variables, pointers, references and member functions.",
+        "Use constexpr and consteval for compile-time computation.",
+        "Avoid const_cast and mutable except in rare cases."
+      ],
+      "sections": [
+        {
+          "title": "const is a promise",
+          "body": "<p><code>const</code> tells the compiler — and readers — that a value will not be modified. On a variable it prevents assignment; on a reference or pointer it protects the referred object; on a member function it promises not to modify the object, allowing the function to be called on const objects and through const references. Const-correct interfaces compose: a function taking <code>const std::string&amp;</code> can accept const and non-const strings, while one taking <code>std::string&amp;</code> cannot accept a const argument.</p><p><code>mutable</code> lets a member be modified inside a const function (for caches or mutexes); use it sparingly. <code>const_cast</code> removes const and is almost always a sign of a design problem; modifying an object originally declared const through const_cast is undefined behaviour.</p>"
+        },
+        {
+          "title": "Compile-time computation",
+          "body": "<p><code>constexpr</code> functions and variables can be evaluated at compile time when given constant arguments, and at runtime otherwise. <code>consteval</code> (C++20) forces compile-time evaluation: calling it with a runtime value is an error. <code>if consteval</code> (C++23) detects whether evaluation is happening in a constant context. Compile-time computation moves work out of your kernel's runtime and catches errors during the build.</p>"
+        }
+      ],
+      "code": {
+        "title": "constexpr.cpp",
+        "source": "#include <array>\n#include <iostream>\n\nconstexpr int factorial(int n)\n{\n    return n <= 1 ? 1 : n * factorial(n - 1);\n}\n\nconsteval int square(int n)\n{\n    if consteval {\n        return n * n;\n    } else {\n        return -1;   // unreachable in a constant evaluation\n    }\n}\n\nconstexpr std::array<int, 5> makeSquares()\n{\n    std::array<int, 5> values{};\n    for (int i = 0; i < 5; ++i)\n        values[static_cast<std::size_t>(i)] = i * i;\n    return values;\n}\n\nint main()\n{\n    constexpr int fact6 = factorial(6);       // computed by the compiler\n    constexpr auto squares = makeSquares();\n\n    static_assert(fact6 == 720, \"factorial must be correct at compile time\");\n    static_assert(square(7) == 49);\n\n    std::cout << \"6! = \" << fact6 << '\\n';\n    for (int value : squares)\n        std::cout << value << ' ';\n    std::cout << '\\n';\n\n    int runtimeValue = 9;\n    std::cout << \"square(9) at runtime is not allowed for consteval; use constexpr instead\\n\";\n    std::cout << \"factorial(runtime) = \" << factorial(runtimeValue) << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Const-correct class",
+        "body": "<p>Mark every member function that does not modify the object as const.</p>",
+        "task": "Take the Rectangle class from Stage 4 and make area(), perimeter() and a new describe() function const. Write a free function printArea(const Rectangle&) and verify it compiles.",
+        "hint": "A const member function can be called on a const Rectangle&. Non-const functions cannot. This lets functions accept const references safely."
+      },
+      "checks": [
+        {
+          "q": "Which is a const member function?",
+          "options": [
+            "void reset() const { value = 0; }",
+            "int get() const { return value; }",
+            "const int get() { return value; }",
+            "const int value;"
+          ],
+          "answer": 1,
+          "why": "The const after the parameter list applies to the implicit object; the function may not modify non-mutable members."
+        },
+        {
+          "q": "What is the difference between constexpr and consteval?",
+          "options": [
+            "They are identical",
+            "constexpr may run at compile time or runtime; consteval must run at compile time",
+            "consteval only works on variables",
+            "constexpr cannot be used in functions"
+          ],
+          "answer": 1,
+          "why": "consteval functions are immediate functions: every call must be a constant expression."
+        }
+      ],
+      "summaryPoints": [
+        "const documents and enforces immutability across variables, references, pointers and member functions.",
+        "constexpr enables compile-time or runtime evaluation; consteval requires compile time.",
+        "Avoid const_cast and treat mutable as a deliberate exception."
+      ]
+    },
+    {
+      "id": "s5-l8",
+      "title": "Compilation and Linking",
+      "minutes": 15,
+      "summary": "Scale beyond one file: translation units, headers, linkage, and how the linker resolves names.",
+      "objectives": [
+        "Explain translation units and the one-definition rule.",
+        "Organise declarations in headers and definitions in source files.",
+        "Recognise linker errors and understand static versus shared libraries."
+      ],
+      "sections": [
+        {
+          "title": "Translation units and the ODR",
+          "body": "<p>Each <code>.cpp</code> file is compiled independently as a <b>translation unit</b> after preprocessing. A header included by several files is textually pasted into each one, so headers should contain declarations and inline definitions, not plain function definitions. The <b>one-definition rule (ODR)</b> says a function or variable can have only one definition across the whole program; inline functions, templates and <code>constexpr</code> functions are exceptions allowed in multiple translation units as long as definitions are identical. Use include guards or <code>#pragma once</code> to avoid double inclusion within one unit.</p><p>After compiling, the linker merges object files and libraries, resolving references to functions and variables. An <b>undefined reference</b> means a symbol was declared and called but never defined or the library was not linked. A <b>multiple definition</b> error means the ODR was violated, often by defining a non-inline function in a header.</p>"
+        },
+        {
+          "title": "Libraries and linkage",
+          "body": "<p>Static libraries (<code>.a</code>) are archives of object files copied into the executable at link time. Shared libraries (<code>.so</code>) are loaded at runtime by the dynamic linker and can be shared between processes. <code>static</code> at namespace scope gives a name internal linkage (visible only in that translation unit); <code>extern</code> declares a name defined elsewhere. For your kernel, a linker script will control exactly where sections are placed in memory.</p>"
+        }
+      ],
+      "code": {
+        "title": "linkage.cpp",
+        "source": "#include <iostream>\n\n// Example layout of a small multi-file project:\n//   math.hpp : int triple(int x);            (declaration)\n//   math.cpp : #include \"math.hpp\"\n//              int triple(int x) { return x * 3; }   (definition)\n//   main.cpp : includes math.hpp and calls triple()\n\ninline int quadruple(int x)   // inline: allowed in multiple translation units\n{\n    return x * 4;\n}\n\nnamespace {\nint secretCounter = 0;        // internal linkage: private to this file\n}\n\nint main()\n{\n    std::cout << \"triple(7) would be defined in math.cpp -> 21\\n\";\n    std::cout << \"quadruple(7) = \" << quadruple(7) << '\\n';\n    ++secretCounter;\n    std::cout << \"secretCounter = \" << secretCounter << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Split a program",
+        "body": "<p>Separating declarations from definitions lets the compiler check callers without seeing implementations.</p>",
+        "task": "On your machine create math.hpp with a declaration of int triple(int), math.cpp with its definition, and main.cpp that includes the header. Build with g++ -std=c++23 main.cpp math.cpp -o app. Then remove the definition from math.cpp and read the linker error.",
+        "hint": "The header contains int triple(int x); and is included by both .cpp files. The error should mention undefined reference to triple(int)."
+      },
+      "checks": [
+        {
+          "q": "What does the one-definition rule require?",
+          "options": [
+            "Every function must be defined in a header",
+            "A function or variable may have only one definition across the program (with exceptions for inline/templates)",
+            "Each file may contain only one function",
+            "Headers may not contain definitions"
+          ],
+          "answer": 1,
+          "why": "Non-inline functions and objects must be defined exactly once; inline functions and templates are exceptions."
+        },
+        {
+          "q": "What causes an undefined reference linker error?",
+          "options": [
+            "A missing semicolon",
+            "A function is declared and used but its definition is missing from the link",
+            "A variable is uninitialised",
+            "A header is included twice"
+          ],
+          "answer": 1,
+          "why": "The compiler accepted the call from a declaration, but the linker could not find a matching definition."
+        },
+        {
+          "q": "What is the difference between a static and a shared library?",
+          "options": [
+            "Static libraries are copied into the executable at link time; shared libraries are loaded at runtime",
+            "Shared libraries are always faster",
+            "Static libraries cannot contain C++",
+            "There is no difference"
+          ],
+          "answer": 0,
+          "why": "Static linking copies needed object code into the binary; dynamic linking resolves symbols from .so files when the program starts."
+        }
+      ],
+      "summaryPoints": [
+        "Each .cpp file is a translation unit; headers hold declarations and inline definitions.",
+        "The linker resolves symbols and enforces the one-definition rule across units.",
+        "Use static libraries for self-contained binaries and shared libraries for runtime sharing."
+      ]
+    },
+    {
+      "id": "s5-l9",
+      "title": "C++23 Features",
+      "minutes": 16,
+      "summary": "Use the modern standard: std::expected, if consteval, std::byteswap, std::to_underlying and more.",
+      "objectives": [
+        "Use std::expected for value-or-error returns without exceptions.",
+        "Apply std::byteswap, std::to_underlying and if consteval.",
+        "Understand which C++23 features depend on library support and how this app verifies them."
+      ],
+      "sections": [
+        {
+          "title": "Modern tools you will actually use",
+          "body": "<p>C++23 refines the language and standard library. <code>std::expected&lt;T, E&gt;</code> holds either a value of type <code>T</code> or an error of type <code>E</code>. Unlike exceptions, it makes errors explicit in the return type and works in freestanding or exception-free code. <code>std::byteswap</code> reverses the bytes of an integer, useful for endianness conversions. <code>std::to_underlying</code> converts a scoped enum to its underlying integer type cleanly. <code>if consteval</code> lets a function detect compile-time evaluation.</p><p>Other C++23 additions include <code>std::print</code>/<code>std::println</code> (formatted output without iostream), multidimensional subscript, <code>std::unreachable</code>, and many ranges improvements. Library support varies between compiler versions, so this app never assumes a feature exists: it probes the compiler with <code>-std=c++23</code> and reports honestly whether verification passed.</p>"
+        },
+        {
+          "title": "Expected in practice",
+          "body": "<p>Return <code>std::expected&lt;Value, Error&gt;</code> from functions that can fail in expected ways, such as parsing input or allocating a page. Callers check <code>if (result)</code> or use <code>result.value()</code>, and errors propagate without hidden control flow. It is a natural fit for kernel interfaces where exceptions are disabled.</p>"
+        }
+      ],
+      "code": {
+        "title": "cpp23.cpp",
+        "source": "#include <bit>\n#include <charconv>\n#include <cstdint>\n#include <expected>\n#include <format>\n#include <iostream>\n#include <string_view>\n#include <utility>\n\nenum class Level : std::uint8_t { Debug, Info, Warn };\n\nstd::expected<int, std::string_view> parsePort(std::string_view text)\n{\n    int value = 0;\n    const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), value);\n    if (ec != std::errc{} || ptr != text.data() + text.size())\n        return std::unexpected(\"not a number\");\n    if (value < 1 || value > 65535)\n        return std::unexpected(\"out of range\");\n    return value;\n}\n\nint main()\n{\n    for (std::string_view input : {\"8080\", \"99999\", \"12x\"}) {\n        auto result = parsePort(input);\n        if (result)\n            std::cout << std::format(\"{} -> port {}\\n\", input, *result);\n        else\n            std::cout << std::format(\"{} -> error: {}\\n\", input, result.error());\n    }\n\n    std::uint16_t little = 0x1234;\n    std::uint16_t swapped = std::byteswap(little);\n    std::cout << std::format(\"byteswap({:#06x}) = {:#06x}\\n\", little, swapped);\n    std::cout << \"Level::Warn underlying = \" << static_cast<int>(std::to_underlying(Level::Warn)) << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Expected over exceptions",
+        "body": "<p>std::expected makes failure part of the function's type.</p>",
+        "task": "Write std::expected&lt;double, std::string&gt; safeSqrt(double value) that returns an error message for negative inputs and the square root otherwise. Call it for 9.0 and -4.0 and print both outcomes.",
+        "hint": "Return std::unexpected(std::string(\"negative input\")) for negative values; use std::sqrt from <cmath> otherwise. Check with if (auto r = safeSqrt(x)) ... else r.error()."
+      },
+      "checks": [
+        {
+          "q": "What can std::expected<int, std::string> hold?",
+          "options": [
+            "Always an int",
+            "Either an int value or a std::string error",
+            "Two ints",
+            "Only an error"
+          ],
+          "answer": 1,
+          "why": "std::expected is a sum type: it contains either the expected value or an unexpected error."
+        },
+        {
+          "q": "What does std::byteswap(0x1234u) return as a 16-bit value?",
+          "options": [
+            "0x1234",
+            "0x3412",
+            "0x4321",
+            "0x2143"
+          ],
+          "answer": 1,
+          "why": "byteswap reverses the byte order of the integer: 0x12, 0x34 becomes 0x34, 0x12."
+        },
+        {
+          "q": "Why does the Playground probe the compiler before claiming C++23 support?",
+          "options": [
+            "To make startup slower",
+            "Library features vary by compiler version, so the app verifies the features it relies on",
+            "C++23 is not standardized yet",
+            "To download missing headers"
+          ],
+          "answer": 1,
+          "why": "Compiler versions differ in which C++23 library features they implement; a real compile probe avoids false claims."
+        }
+      ],
+      "summaryPoints": [
+        "std::expected<T, E> returns either a value or an error without exceptions.",
+        "std::byteswap, std::to_underlying and if consteval are practical C++23 tools.",
+        "Toolchain feature support must be verified, not assumed; the Playground compiles a probe."
+      ]
+    }
+  ]
+}

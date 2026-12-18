@@ -1,0 +1,576 @@
+{
+  "id": "stage6",
+  "number": 6,
+  "title": "Low-Level Programming",
+  "icon": "chip",
+  "color": "#63B3FF",
+  "subtitle": "Think in bits, bytes, registers and machine instructions.",
+  "description": "Learn binary and hexadecimal, bitwise operations, integer representation, memory layout, alignment, endianness, registers, assembly and CPU architecture.",
+  "lessons": [
+    {
+      "id": "s6-l1",
+      "title": "Binary and Hexadecimal",
+      "minutes": 13,
+      "summary": "Read and write numbers the way machines and low-level documentation do.",
+      "objectives": [
+        "Convert between binary, hexadecimal and decimal.",
+        "Explain bits, nibbles and bytes.",
+        "Use std::format and std::bitset to display number bases."
+      ],
+      "sections": [
+        {
+          "title": "Bits, nibbles and bytes",
+          "body": "<p>A <b>bit</b> is a single binary digit, 0 or 1. Eight bits form a <b>byte</b>, the smallest addressable unit on x86_64. A <b>nibble</b> is four bits, and exactly one hexadecimal digit represents one nibble: 0-9 then A=10, B=11, C=12, D=13, E=14, F=15. That is why hexadecimal is everywhere in low-level programming: two hex digits describe one byte exactly, while binary would need eight characters.</p><p>In positional notation the value of a binary number is the sum of each bit multiplied by 2 raised to its position, counting from 0 on the right. Hexadecimal works the same way with base 16. In C++ literals, <code>0b1010'1010</code> is binary, <code>0xAA</code> is hexadecimal, and <code>0'255</code> or <code>0255</code> is octal — avoid octal unless you mean file permissions.</p>"
+        },
+        {
+          "title": "Mental shortcuts",
+          "body": "<p>Memorise a few landmarks: 0xFF = 255, 0x100 = 256, 0xFFFF = 65535, 0x10000 = 65536, 0xFFFFFFFF = 4294967295. Powers of two map cleanly to hex: 2<sup>10</sup> = 1024 = 0x400, 2<sup>16</sup> = 0x10000. Splitting a byte into high nibble and low nibble (for example 0xAB → 0xA and 0xB) is a skill you will use constantly when decoding page-table entries and hardware descriptors.</p>"
+        }
+      ],
+      "code": {
+        "title": "bases.cpp",
+        "source": "#include <bitset>\n#include <cstdint>\n#include <format>\n#include <iostream>\n\nint main()\n{\n    const std::uint8_t byte = 0x2A;   // 42 in decimal\n    std::cout << std::format(\"byte = {} decimal, {:#x} hex, {:#b} binary\\n\", byte, byte, byte);\n    std::cout << std::format(\"nibbles: high={:X} low={:X}\\n\",\n                             static_cast<unsigned>(byte >> 4),\n                             static_cast<unsigned>(byte & 0x0F));\n\n    std::cout << \"bitset: \" << std::bitset<8>(byte) << '\\n';\n\n    const std::uint32_t address = 0x0000'7FFF'1234'5000u;\n    std::cout << std::format(\"page 4 KiB aligned: addr={:#x} offset={:#x}\\n\",\n                             address, address & 0xFFF);\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Convert by hand",
+        "body": "<p>Low-level debugging becomes much easier once these conversions are automatic.</p>",
+        "task": "Convert 0x2A to binary and decimal. Convert 0b1100'1010 to hex. Split 0x9F into its high and low nibbles.",
+        "hint": "Each hex digit is 4 bits: 2 = 0010 and A = 1010, so 0x2A = 0b0010'1010 = 42. The high nibble of 0x9F is 9 and the low nibble is F."
+      },
+      "checks": [
+        {
+          "q": "How many bits are in one byte?",
+          "options": [
+            "4",
+            "8",
+            "16",
+            "32"
+          ],
+          "answer": 1,
+          "why": "A byte is 8 bits, which is why two hex digits (4 bits each) make one byte."
+        },
+        {
+          "q": "What decimal value is 0xFF?",
+          "options": [
+            "15",
+            "255",
+            "256",
+            "128"
+          ],
+          "answer": 1,
+          "why": "0xFF = 15 * 16 + 15 = 255, the maximum unsigned 8-bit value."
+        }
+      ],
+      "summaryPoints": [
+        "A byte is 8 bits; a nibble is 4 bits and maps to one hex digit.",
+        "Binary literals use 0b, hex literals use 0x; use digit separators ' for readability.",
+        "Hex is the compact notation of choice for memory, registers and descriptors."
+      ]
+    },
+    {
+      "id": "s6-l2",
+      "title": "Bitwise Operations",
+      "minutes": 14,
+      "summary": "Manipulate individual bits with AND, OR, XOR, NOT and shifts.",
+      "objectives": [
+        "Apply bitwise operators and build masks.",
+        "Set, clear, toggle and test individual bits.",
+        "Use bit flags and bit counting utilities."
+      ],
+      "sections": [
+        {
+          "title": "The bitwise operators",
+          "body": "<p>Bitwise operators work on each bit independently. <code>&amp;</code> (AND) keeps bits set in both operands; <code>|</code> (OR) sets a bit if either operand has it; <code>^</code> (XOR) sets a bit if exactly one operand has it; <code>~</code> (NOT) flips every bit. Shifts move bits left or right: <code>x &lt;&lt; n</code> multiplies by 2<sup>n</sup> (if no overflow), and for unsigned types <code>x &gt;&gt; n</code> divides by 2<sup>n</sup>. Shifting a signed negative value right is implementation-defined until C++20, where it is arithmetic shift; shifting by more than or equal to the bit width is undefined behaviour.</p><p>Bitwise operators differ from logical operators (<code>&amp;&amp;</code>, <code>||</code>, <code>!</code>) which produce a bool and short-circuit. Use <code>std::uint32_t</code> or similar unsigned types for bit manipulation: unsigned behaviour is fully defined.</p>"
+        },
+        {
+          "title": "Masks and flags",
+          "body": "<p>A <b>mask</b> is a value with 1s in the positions you care about. To set bits use <code>flags |= mask</code>; to clear them <code>flags &amp;= ~mask</code>; to toggle them <code>flags ^= mask</code>; to test them <code>(flags &amp; mask) != 0</code>. This is how hardware registers, page permissions and filesystem modes are represented. C++20 adds bit utilities in <code>&lt;bit&gt;</code>: <code>std::popcount</code>, <code>std::has_single_bit</code>, <code>std::countr_zero</code>.</p>"
+        }
+      ],
+      "code": {
+        "title": "bitwise.cpp",
+        "source": "#include <bit>\n#include <cstdint>\n#include <format>\n#include <iostream>\n\nenum : std::uint32_t {\n    Read    = 1u << 0,   // 0b0001\n    Write   = 1u << 1,   // 0b0010\n    Execute = 1u << 2,   // 0b0100\n    User    = 1u << 3    // 0b1000\n};\n\nvoid show(const char* label, std::uint32_t flags)\n{\n    std::cout << std::format(\"{:<8} {:#06b} ({})\\n\", label, flags, flags);\n}\n\nint main()\n{\n    std::uint32_t flags = Read | Write;\n    show(\"start\", flags);\n    flags |= Execute;\n    show(\"add X\", flags);\n    flags &= ~Write;\n    show(\"clr W\", flags);\n    flags ^= Read;\n    show(\"toggleR\", flags);\n\n    const bool canExecute = (flags & Execute) != 0;\n    std::cout << std::format(\"execute? {}  popcount={}\\n\", canExecute, std::popcount(flags));\n\n    const std::uint16_t value = 0b1011'0100u;\n    std::cout << std::format(\"{:#06b} >> 2 = {:#06b}, & 0x0F = {:#06b}\\n\",\n                             value, static_cast<std::uint16_t>(value >> 2),\n                             static_cast<std::uint16_t>(value & 0x0F));\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Bit manipulation toolkit",
+        "body": "<p>These four idioms cover most flag and register work.</p>",
+        "task": "Write functions setBit, clearBit, toggleBit and testBit for a std::uint8_t value and bit index. Test them by turning 0b0000'0000 into 0b0000'0101.",
+        "hint": "mask = static_cast<std::uint8_t>(1u << index). Use |, &~, ^, and (value & mask) != 0. Return the modified value from set/clear/toggle."
+      },
+      "checks": [
+        {
+          "q": "What is 0b1010 & 0b1100?",
+          "options": [
+            "0b1110",
+            "0b1000",
+            "0b0110",
+            "0b0010"
+          ],
+          "answer": 1,
+          "why": "AND keeps a bit only where both operands have a 1: 1000."
+        },
+        {
+          "q": "Which operation toggles a bit?",
+          "options": [
+            "flags |= mask",
+            "flags &= ~mask",
+            "flags ^= mask",
+            "flags >>= 1"
+          ],
+          "answer": 2,
+          "why": "XOR with a 1 flips the bit; with a 0 it leaves it unchanged."
+        },
+        {
+          "q": "What does x << 3 do to an unsigned integer without overflow?",
+          "options": [
+            "Divides by 8",
+            "Multiplies by 8",
+            "Adds 3",
+            "Rotates by 3 bits"
+          ],
+          "answer": 1,
+          "why": "Left shift by n multiplies by 2^n when no significant bits are lost."
+        }
+      ],
+      "summaryPoints": [
+        "Bitwise operators act per bit; shifts move bits by 2^n positions.",
+        "Masks set, clear, toggle and test bits using |, &~, ^ and &.",
+        "Use unsigned types for bit manipulation; <bit> provides popcount and friends."
+      ]
+    },
+    {
+      "id": "s6-l3",
+      "title": "Integer Representation",
+      "minutes": 14,
+      "summary": "Understand how signed and unsigned integers are stored in two's complement.",
+      "objectives": [
+        "Represent unsigned and signed integers in binary.",
+        "Explain two's complement and sign extension.",
+        "Predict overflow and conversion behaviour, and avoid signed overflow UB."
+      ],
+      "sections": [
+        {
+          "title": "Unsigned and two's complement",
+          "body": "<p>An unsigned N-bit integer represents values 0 to 2<sup>N</sup>−1 using plain binary. A signed N-bit integer in C++ uses <b>two's complement</b> on x86_64: the value is interpreted as unsigned minus 2<sup>N</sup> when the top bit is set. For 8 bits, 0xFF is 255 unsigned and −1 signed; −128 is 0x80 and the range is −128 to 127. Negating a value means flipping all bits and adding one. Two's complement makes addition and subtraction identical for signed and unsigned, which simplifies ALU hardware.</p><p>When a narrower signed value is widened, the compiler performs <b>sign extension</b>: for example <code>int8_t{-1}</code> becomes 0xFFFFFFFF as an <code>int</code>, while <code>uint8_t{255}</code> becomes 0x000000FF. Mixing signed and unsigned in comparisons can produce surprising results because the signed operand is converted to unsigned.</p>"
+        },
+        {
+          "title": "Overflow and fixed-width types",
+          "body": "<p>Unsigned arithmetic is defined to wrap modulo 2<sup>N</sup>. Signed overflow is undefined behaviour, so the compiler may assume it never happens. Use <code>&lt;cstdint&gt;</code> types (<code>int8_t</code>, <code>uint16_t</code>, <code>int32_t</code>, <code>uint64_t</code>) when exact width matters, and prefer unsigned for bit patterns and modular arithmetic. C++23 also provides saturating arithmetic in <code>&lt;numeric&gt;</code> (not yet in all libraries) and <code>std::byteswap</code> in <code>&lt;bit&gt;</code>.</p>"
+        }
+      ],
+      "code": {
+        "title": "integers.cpp",
+        "source": "#include <bitset>\n#include <cstdint>\n#include <format>\n#include <iostream>\n#include <limits>\n\nint main()\n{\n    const std::int8_t minusOne = -1;\n    const std::uint8_t asUnsigned = static_cast<std::uint8_t>(minusOne);\n\n    std::cout << std::format(\"int8_t -1 bits: {}\\n\", std::bitset<8>(static_cast<std::uint8_t>(minusOne)).to_string());\n    std::cout << std::format(\"as uint8_t = {}, widened = {}\\n\", asUnsigned, static_cast<int>(minusOne));\n\n    std::cout << std::format(\"int range:    {} .. {}\\n\", std::numeric_limits<int>::min(), std::numeric_limits<int>::max());\n    std::cout << std::format(\"uint32 range: 0 .. {}\\n\", std::numeric_limits<std::uint32_t>::max());\n\n    std::uint8_t counter = 250;\n    for (int i = 0; i < 8; ++i)\n        ++counter;                         // defined wraparound\n    std::cout << std::format(\"uint8 250+8 wraps to {}\\n\", static_cast<unsigned>(counter));\n\n    const std::int32_t min = std::numeric_limits<std::int32_t>::min();\n    std::cout << std::format(\"INT32_MIN = {} ({:#010x})\\n\", min, static_cast<std::uint32_t>(min));\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Two's complement by hand",
+        "body": "<p>Negating in two's complement = invert all bits, then add 1.</p>",
+        "task": "Compute the 8-bit two's complement representation of -5. What unsigned value does the same bit pattern represent? Verify with code using std::uint8_t and std::format.",
+        "hint": "5 = 0b0000'0101. Invert: 0b1111'1010. Add 1: 0b1111'1011 = 0xFB = 251 unsigned. -5 signed is that bit pattern interpreted as 251 - 256 = -5."
+      },
+      "checks": [
+        {
+          "q": "What is the 8-bit two's complement representation of -1?",
+          "options": [
+            "0b1000'0001",
+            "0b1111'1111",
+            "0b0000'0001",
+            "0b1000'0000"
+          ],
+          "answer": 1,
+          "why": "Invert 1 (0b0000'0001) to get 0b1111'1110, add 1, and get 0b1111'1111."
+        },
+        {
+          "q": "What happens when a uint8_t with value 255 is incremented by 1 (in uint8_t arithmetic)?",
+          "options": [
+            "Undefined behaviour",
+            "It wraps to 0",
+            "It becomes 256 in the same byte",
+            "It throws an exception"
+          ],
+          "answer": 1,
+          "why": "Unsigned arithmetic wraps modulo 2^8, so 255 + 1 becomes 0."
+        },
+        {
+          "q": "What is the value range of int8_t?",
+          "options": [
+            "0 to 255",
+            "-127 to 127",
+            "-128 to 127",
+            "-255 to 255"
+          ],
+          "answer": 2,
+          "why": "Two's complement 8-bit signed values range from -2^7 = -128 to 2^7-1 = 127."
+        }
+      ],
+      "summaryPoints": [
+        "Signed integers use two's complement; unsigned use plain binary modulo 2^N.",
+        "Sign extension and signed/unsigned conversions can change values unexpectedly.",
+        "Unsigned wraparound is defined; signed overflow is undefined behaviour."
+      ]
+    },
+    {
+      "id": "s6-l4",
+      "title": "Memory Layout",
+      "minutes": 15,
+      "summary": "See how a running process is arranged: code, read-only data, globals, heap, libraries and stack.",
+      "objectives": [
+        "Name the segments of an x86_64 process and their purposes.",
+        "Place different kinds of objects in the right segments.",
+        "Read a typical virtual address layout."
+      ],
+      "sections": [
+        {
+          "title": "Segments of a process",
+          "body": "<p>A Linux x86_64 process sees a virtual address space. Low addresses hold the executable's <b>text</b> segment (machine code, read-only and executable), followed by <b>read-only data</b> such as string literals and const tables. Next come <b>data</b> for initialised globals and <b>bss</b> for zero-initialised globals (it occupies no space in the executable file). The <b>heap</b> sits above these and grows upward via <code>brk</code> or <code>mmap</code>. Shared libraries are mapped into the middle of the address space, and the <b>stack</b> starts near the top and grows downward. The kernel maps the same regions for every process, with different contents.</p><p>On x86_64 Linux, non-PIE executables typically load at 0x400000, while PIE executables and libraries are randomised by ASLR. The stack is around 0x7fff.... You can inspect the exact map of a running process by reading <code>/proc/self/maps</code>.</p>"
+        },
+        {
+          "title": "Why this matters for a kernel",
+          "body": "<p>When you write your own kernel you will define these regions yourself: a linker script places code at a chosen physical or virtual address, the bootloader loads it, and your page tables map it. The kernel stack is a fixed-size buffer per task, and the heap becomes a physical page allocator plus virtual memory mappings.</p>"
+        }
+      ],
+      "code": {
+        "title": "layout.cpp",
+        "source": "#include <cstdint>\n#include <format>\n#include <iostream>\n#include <string>\n\nint globalInitialised = 42;\nint globalZero;                       // goes to .bss\nconst char* message = \"in .rodata\";\n\nint functionCode() { return 7; }\n\nint main()\n{\n    int stackVariable = 1;\n    static int staticLocal = 2;\n    auto* heapValue = new int(3);\n\n    auto addr = [](const void* p) {\n        return std::format(\"{:#014x}\", reinterpret_cast<std::uintptr_t>(p));\n    };\n\n    std::cout << \"function text  @ \" << addr(reinterpret_cast<void*>(&functionCode)) << '\\n';\n    std::cout << \"string literal @ \" << addr(message) << '\\n';\n    std::cout << \"global init    @ \" << addr(&globalInitialised) << '\\n';\n    std::cout << \"global zero    @ \" << addr(&globalZero) << '\\n';\n    std::cout << \"static local   @ \" << addr(&staticLocal) << '\\n';\n    std::cout << \"heap value     @ \" << addr(heapValue) << '\\n';\n    std::cout << \"stack variable @ \" << addr(&stackVariable) << '\\n';\n\n    delete heapValue;\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Read your own memory map",
+        "body": "<p>The kernel exposes each process's virtual memory map as text.</p>",
+        "task": "Run the example in a terminal and compare the printed addresses with the ranges in /proc/<pid>/maps (or add code that opens /proc/self/maps and prints it). Identify which region is stack, heap, and the executable's text.",
+        "hint": "Print getpid() while the program is running or pause it; then cat /proc/<pid>/maps. Heap addresses contain [heap], stack contains [stack], and text maps the executable path with r-xp permissions."
+      },
+      "checks": [
+        {
+          "q": "Where do zero-initialised global variables usually live?",
+          "options": [
+            ".text",
+            ".rodata",
+            ".bss",
+            "the stack"
+          ],
+          "answer": 2,
+          "why": "The .bss section holds zero-initialised globals and occupies no file space; the loader zeroes it at startup."
+        },
+        {
+          "q": "On x86_64 Linux, which direction does the stack typically grow?",
+          "options": [
+            "Toward higher addresses",
+            "Toward lower addresses",
+            "It is randomly ordered",
+            "It does not use addresses"
+          ],
+          "answer": 1,
+          "why": "The stack starts near the top of user space and grows downward toward lower addresses."
+        },
+        {
+          "q": "What is stored in the .text segment?",
+          "options": [
+            "String literals",
+            "Machine code instructions",
+            "Heap objects",
+            "Uninitialised globals"
+          ],
+          "answer": 1,
+          "why": "The text segment contains executable machine code and is mapped read-only and executable."
+        }
+      ],
+      "summaryPoints": [
+        "Processes are organised into text, rodata, data, bss, heap, mappings and stack segments.",
+        "Literal strings and const data are read-only; globals are in data or bss.",
+        "/proc/self/maps reveals the real layout; your kernel will create it."
+      ]
+    },
+    {
+      "id": "s6-l5",
+      "title": "Alignment and Padding",
+      "minutes": 15,
+      "summary": "Discover why structs are bigger than the sum of their fields and how alignment keeps hardware happy.",
+      "objectives": [
+        "Explain alignment requirements and padding.",
+        "Measure struct layout with sizeof and offsetof.",
+        "Use alignof, alignas and field ordering deliberately."
+      ],
+      "sections": [
+        {
+          "title": "Why padding exists",
+          "body": "<p>Every type has an <b>alignment</b>: an address must be a multiple of that alignment for the CPU to access it efficiently or at all. On x86_64, <code>char</code> has alignment 1, <code>int</code> 4, <code>double</code> 8, and pointers 8. The compiler inserts unused <b>padding</b> bytes between struct members so each member starts at a properly aligned offset, and adds tail padding so the struct's size is a multiple of its strictest alignment — which is why arrays of structs keep every element aligned.</p><p>For example, <code>struct Bad { char c; int i; char d; };</code> on x86_64 has size 12: 3 bytes padding after c, 4 bytes for i, 1 for d and 3 tail bytes. Reordering to <code>{ int i; char c; char d; }</code> gives size 8. On a kernel page table or hardware descriptor, layout is fixed by the architecture specification, so you must add explicit padding and static_assert the size.</p>"
+        },
+        {
+          "title": "Controlling alignment",
+          "body": "<p><code>alignof(T)</code> reports a type's alignment and <code>std::offsetof</code> reports a member's byte offset within a standard-layout struct. <code>alignas(16)</code> lets you request stricter alignment for a variable or struct, which matters for SIMD, DMA buffers and page-aligned structures. Packing structs (<code>__attribute__((packed))</code>) removes padding but can cause slow or faulting unaligned accesses; use it only when ABI layout is fixed by hardware and you know the cost.</p>"
+        }
+      ],
+      "code": {
+        "title": "alignment.cpp",
+        "source": "#include <cstddef>\n#include <cstdint>\n#include <format>\n#include <iostream>\n\nstruct Bad {\n    char tag;        // offset 0, then 3 bytes padding\n    int value;       // offset 4\n    char flag;       // offset 8, then 3 bytes tail padding\n};\n\nstruct Good {\n    int value;       // offset 0\n    char tag;        // offset 4\n    char flag;       // offset 5, then 2 bytes tail padding\n};\n\nstruct alignas(16) PageAligned {\n    std::uint8_t bytes[16];\n};\n\nint main()\n{\n    std::cout << std::format(\"Bad  size={} align={} value@{} flag@{}\\n\",\n                             sizeof(Bad), alignof(Bad), offsetof(Bad, value), offsetof(Bad, flag));\n    std::cout << std::format(\"Good size={} align={} tag@{} flag@{}\\n\",\n                             sizeof(Good), alignof(Good), offsetof(Good, tag), offsetof(Good, flag));\n    std::cout << std::format(\"PageAligned size={} align={}\\n\", sizeof(PageAligned), alignof(PageAligned));\n\n    PageAligned buffer{};\n    const auto address = reinterpret_cast<std::uintptr_t>(&buffer);\n    std::cout << std::format(\"address {:#x} is 16-byte aligned? {}\\n\", address, (address % 16) == 0);\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Shrink a struct",
+        "body": "<p>Member order changes struct size without changing its fields.</p>",
+        "task": "Here is a struct: struct Packet { char type; double timestamp; short length; char flags; };. Compute its size by hand, then reorder members from largest alignment to smallest and verify the reduction with sizeof.",
+        "hint": "Alignment: double 8, short 2, char 1. Put double first, then short, then the two chars. Compare sizes with a program using sizeof and offsetof."
+      },
+      "checks": [
+        {
+          "q": "On x86_64, what is the typical alignment of double?",
+          "options": [
+            "1",
+            "2",
+            "4",
+            "8"
+          ],
+          "answer": 3,
+          "why": "double is 8 bytes and typically requires 8-byte alignment on x86_64."
+        },
+        {
+          "q": "Why does a struct size sometimes exceed the sum of its members?",
+          "options": [
+            "Because of virtual functions",
+            "Because of alignment padding between members and at the end",
+            "Because structs store their name",
+            "Because of garbage collection"
+          ],
+          "answer": 1,
+          "why": "Padding aligns each member and makes the total size a multiple of the strictest member alignment."
+        },
+        {
+          "q": "What does alignas(16) on a struct request?",
+          "options": [
+            "That the struct has 16 members",
+            "That objects of the struct are aligned to a 16-byte boundary",
+            "That the struct is packed to 16 bits",
+            "That the struct is allocated on the heap"
+          ],
+          "answer": 1,
+          "why": "alignas requests stricter alignment for the object's address, useful for SIMD and hardware buffers."
+        }
+      ],
+      "summaryPoints": [
+        "Alignment requirements force padding between struct members and at the end.",
+        "Order members from largest to smallest alignment to reduce size.",
+        "Use offsetof, alignof, alignas and static_assert to verify layouts for hardware."
+      ]
+    },
+    {
+      "id": "s6-l6",
+      "title": "Endianness",
+      "minutes": 14,
+      "summary": "Understand byte order, detect it at compile time, and convert between representations.",
+      "objectives": [
+        "Explain little-endian and big-endian byte order.",
+        "Inspect the bytes of an integer and detect native endianness with std::endian.",
+        "Convert byte order with std::byteswap."
+      ],
+      "sections": [
+        {
+          "title": "Which byte comes first?",
+          "body": "<p>When a multi-byte value is stored in memory, <b>endianness</b> decides the order of its bytes. <b>Little-endian</b> stores the least significant byte at the lowest address; x86_64 and most ARM systems are little-endian. <b>Big-endian</b> stores the most significant byte first; many network protocols and some architectures use it. For the 32-bit value 0x12345678, little-endian memory reads 78 56 34 12, big-endian reads 12 34 56 78.</p><p>Endianness matters when reading binary formats, network packets, or data shared with another machine. C++20 provides <code>std::endian::native</code> in <code>&lt;bit&gt;</code> so you can branch at compile time with <code>if constexpr</code>. C++23 adds <code>std::byteswap</code> to reverse the bytes of an integer.</p>"
+        },
+        {
+          "title": "Inspecting bytes safely",
+          "body": "<p>To view an object's representation, use <code>std::bit_cast&lt;std::array&lt;std::byte, sizeof(T)&gt;&gt;(value)</code> or copy its bytes with <code>std::memcpy</code>. Avoid type-punning through pointer casts, which violates strict aliasing. When defining on-disk or hardware structures, state the expected byte order explicitly and convert at the boundary so the rest of your code can work in native order.</p>"
+        }
+      ],
+      "code": {
+        "title": "endian.cpp",
+        "source": "#include <array>\n#include <bit>\n#include <cstdint>\n#include <format>\n#include <iostream>\n\ntemplate <typename T>\nvoid dumpBytes(const char* label, T value)\n{\n    const auto bytes = std::bit_cast<std::array<std::uint8_t, sizeof(T)>>(value);\n    std::cout << label << \":\";\n    for (std::uint8_t byte : bytes)\n        std::cout << std::format(\" {:02X}\", byte);\n    std::cout << '\\n';\n}\n\nint main()\n{\n    if constexpr (std::endian::native == std::endian::little)\n        std::cout << \"native byte order: little-endian\\n\";\n    else if constexpr (std::endian::native == std::endian::big)\n        std::cout << \"native byte order: big-endian\\n\";\n    else\n        std::cout << \"native byte order: mixed\\n\";\n\n    const std::uint32_t value = 0x12345678u;\n    dumpBytes(\"uint32 0x12345678\", value);\n\n    const std::uint32_t swapped = std::byteswap(value);\n    dumpBytes(\"byteswapped\", swapped);\n    std::cout << std::format(\"byteswap -> {:#010x}\\n\", swapped);\n\n    const std::uint16_t port = 0x1F90u;   // 8080\n    std::cout << std::format(\"port {} network-order value {:#06x}\\n\", port, std::byteswap(port));\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Decode a byte dump",
+        "body": "<p>This is the kind of dump you will read when debugging a boot sector or a page-table entry.</p>",
+        "task": "A little-endian machine writes the bytes 78 56 34 12 at address A. What 32-bit value is stored there? What if the machine were big-endian?",
+        "hint": "Little-endian: least significant byte first, so the value is 0x12345678. Big-endian: 0x78563412."
+      },
+      "checks": [
+        {
+          "q": "On x86_64, how is the 32-bit value 0x12345678 stored in memory?",
+          "options": [
+            "12 34 56 78",
+            "78 56 34 12",
+            "87 65 43 21",
+            "Depends on the compiler optimisation level"
+          ],
+          "answer": 1,
+          "why": "x86_64 is little-endian: the least significant byte 0x78 is at the lowest address."
+        },
+        {
+          "q": "What does std::byteswap(0x1234u) return when the type is std::uint16_t?",
+          "options": [
+            "0x1234",
+            "0x3412",
+            "0x4321",
+            "0x2143"
+          ],
+          "answer": 1,
+          "why": "byteswap reverses the bytes: 0x12 0x34 becomes 0x34 0x12."
+        },
+        {
+          "q": "How do you check native endianness at compile time?",
+          "options": [
+            "std::endian::native with if constexpr",
+            "sizeof(int) == 4",
+            "std::numeric_limits<int>::max()",
+            "std::byte{}"
+          ],
+          "answer": 0,
+          "why": "std::endian::native is a compile-time constant comparing equal to little or big."
+        }
+      ],
+      "summaryPoints": [
+        "Little-endian stores the least significant byte first; x86_64 is little-endian.",
+        "Use std::endian and if constexpr for compile-time byte-order decisions.",
+        "Convert data at boundaries with std::byteswap; never assume a binary layout without stating its endianness."
+      ]
+    },
+    {
+      "id": "s6-l7",
+      "title": "CPU Registers and Assembly Fundamentals",
+      "minutes": 16,
+      "summary": "Read x86_64 registers and understand the assembly the compiler generates for your code.",
+      "objectives": [
+        "Name the main x86_64 registers and their roles.",
+        "Explain the System V calling convention for integers and return values.",
+        "Read simple Intel-syntax assembly for arithmetic and function calls."
+      ],
+      "sections": [
+        {
+          "title": "Registers: the CPU's scratchpad",
+          "body": "<p>x86_64 has sixteen 64-bit general-purpose registers: <code>rax, rbx, rcx, rdx, rsi, rdi, rbp, rsp</code> and <code>r8</code> through <code>r15</code>. Their lower 32, 16 and 8 bits have their own names (<code>eax/ax/al</code> and so on). <code>rsp</code> is the stack pointer, <code>rbp</code> the frame pointer (optional), <code>rip</code> the instruction pointer, and <code>rflags</code> holds condition codes such as zero, carry and sign. There are also vector registers <code>xmm0-15</code> / <code>ymm</code> / <code>zmm</code> for floating point and SIMD, and control registers such as <code>cr3</code> that your kernel will program.</p><p>Under the System V AMD64 ABI used on Linux, integer arguments go in <code>rdi, rsi, rdx, rcx, r8, r9</code>, floating-point arguments in <code>xmm0-7</code>, and the return value comes back in <code>rax</code> (or <code>xmm0</code>). Callee-saved registers are <code>rbx, rbp, r12-r15</code>; a function must restore them before returning.</p>"
+        },
+        {
+          "title": "Reading assembly",
+          "body": "<p>Assembly moves data between registers and memory (<code>mov</code>), performs arithmetic (<code>add</code>, <code>sub</code>, <code>imul</code>), compares and sets flags (<code>cmp</code>), and branches (<code>jmp</code>, <code>je</code>, <code>call</code>, <code>ret</code>). GCC can emit Intel syntax with <code>-masm=intel -S</code>. A tiny function like <code>int add(int a, int b) { return a + b; }</code> becomes <code>lea eax, [rdi+rsi]</code> (or <code>mov eax, edi; add eax, esi</code> at -O0) followed by <code>ret</code>.</p>"
+        }
+      ],
+      "code": {
+        "title": "asm_intro.cpp",
+        "source": "#include <iostream>\n\n// Compile this function with: g++ -std=c++23 -O2 -masm=intel -S asm_intro.cpp\n// The generated code for add() looks like:\n//   add_ints:\n//       lea eax, [rdi+rsi]     ; eax = a + b (arguments in rdi, rsi)\n//       ret                    ; return value in rax/eax\n__attribute__((noinline)) int add_ints(int a, int b)\n{\n    return a + b;\n}\n\n__attribute__((noinline)) long mix(long a, long b, long c, long d)\n{\n    return (a * b) + (c - d);\n}\n\nint main()\n{\n    const int sum = add_ints(20, 22);\n    const long value = mix(3, 4, 10, 2);\n\n    std::cout << \"add_ints(20, 22) = \" << sum << '\\n';\n    std::cout << \"mix(3, 4, 10, 2) = \" << value << '\\n';\n    std::cout << \"Args arrive in rdi, rsi, rdx, rcx; results return in rax.\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Generate assembly",
+        "body": "<p>Seeing your own code as instructions is the fastest way to internalise the machine model.</p>",
+        "task": "Save the example to a file and run g++ -std=c++23 -O2 -masm=intel -S asm_intro.cpp -o asm_intro.s. Find the add_ints symbol and identify which registers hold a and b and where the result is placed.",
+        "hint": "a is in edi (lower half of rdi), b in esi, and the result ends up in eax (lower half of rax) before ret."
+      },
+      "checks": [
+        {
+          "q": "Which register holds a function's integer return value under System V AMD64?",
+          "options": [
+            "rdi",
+            "rsp",
+            "rax",
+            "rbp"
+          ],
+          "answer": 2,
+          "why": "The return value is placed in rax (or eax for 32-bit ints)."
+        },
+        {
+          "q": "Under the System V AMD64 calling convention, which registers hold the first two integer arguments?",
+          "options": [
+            "rax and rbx",
+            "rdi and rsi",
+            "rcx and rdx",
+            "r8 and r9"
+          ],
+          "answer": 1,
+          "why": "The first six integer arguments are passed in rdi, rsi, rdx, rcx, r8 and r9."
+        },
+        {
+          "q": "What does the ret instruction do?",
+          "options": [
+            "Restarts the program",
+            "Returns control to the caller by popping the return address",
+            "Resets all registers to zero",
+            "Switches to kernel mode"
+          ],
+          "answer": 1,
+          "why": "ret pops the return address from the stack into rip and resumes the caller."
+        }
+      ],
+      "summaryPoints": [
+        "x86_64 provides 16 64-bit general-purpose registers plus rip, rflags and vector/control registers.",
+        "SysV passes integer args in rdi, rsi, rdx, rcx, r8, r9 and returns in rax.",
+        "Assembly is mov/add/cmp/jmp/call/ret over registers and memory; inspect it with g++ -S."
+      ]
+    },
+    {
+      "id": "s6-l8",
+      "title": "Computer Architecture",
+      "minutes": 16,
+      "summary": "Zoom out: how a CPU fetches, decodes and executes instructions, and why memory hierarchy shapes performance.",
+      "objectives": [
+        "Describe the fetch-decode-execute cycle and the main CPU components.",
+        "Explain caches and the memory hierarchy.",
+        "Relate virtual memory, privilege levels and interrupts to the OS you will build."
+      ],
+      "sections": [
+        {
+          "title": "The stored-program machine",
+          "body": "<p>A modern x86_64 CPU repeatedly runs the <b>fetch-decode-execute</b> cycle. The instruction pointer (<code>rip</code>) tells the front end where the next instruction is; bytes are fetched from memory, decoded into internal operations, and issued to execution units: integer ALUs, vector/SIMD units, branch units and load/store units. Out-of-order execution, speculative execution and multiple cores let the CPU overlap many instructions, while the architectural registers and memory model present the illusion of sequential execution.</p><p>The CPU also contains a <b>memory management unit (MMU)</b> that translates virtual addresses to physical addresses using page tables pointed to by <code>cr3</code>, and enforces privilege: ring 0 is kernel mode, ring 3 is user mode. Hardware interrupts signal external events to the CPU, which saves state and jumps to an interrupt handler defined in the <b>Interrupt Descriptor Table</b>.</p>"
+        },
+        {
+          "title": "Memory hierarchy",
+          "body": "<p>Registers are fastest, followed by small L1 caches (tens of KB), larger L2 and L3 caches, then DRAM (nanoseconds away) and storage (much slower). Caches fetch memory in 64-byte lines, so sequential access patterns and compact data structures are dramatically faster than pointer chasing. This is why <code>std::vector</code> usually beats <code>std::list</code> even when asymptotically similar. When you design kernel data structures, locality is a first-class concern.</p>"
+        }
+      ],
+      "code": {
+        "title": "architecture.cpp",
+        "source": "#include <cstdint>\n#include <format>\n#include <iostream>\n#include <new>\n#include <vector>\n\nint main()\n{\n    std::cout << \"A few facts from the C++ implementation on this machine:\\n\";\n    std::cout << std::format(\"  cache line (destructive interference) = {} bytes\\n\",\n                             std::hardware_destructive_interference_size);\n    std::cout << std::format(\"  pointer size = {} bytes, int = {} bytes, long = {} bytes\\n\",\n                             sizeof(void*), sizeof(int), sizeof(long));\n\n    // Sequential access is cache-friendly: a vector stores elements contiguously.\n    std::vector<std::uint64_t> memory(1024 * 1024, 1);\n    std::uint64_t sum = 0;\n    for (std::uint64_t value : memory)\n        sum += value;\n    std::cout << std::format(\"  summed {} contiguous elements = {}\\n\", memory.size(), sum);\n\n    std::cout << \"Pipeline: fetch -> decode -> execute -> write back; interrupts divert to handlers.\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Measure locality",
+        "body": "<p>CPU caches reward sequential access.</p>",
+        "task": "In the Playground, time summation over a vector in order versus summing every 64th element first? Better: compare sums of vector<int> and a linked chain you write with std::list, both with 100,000 elements. Which feels faster?",
+        "hint": "Use std::chrono::steady_clock to time both loops. You should find the contiguous vector faster due to cache locality and prefetching, even though both are O(n)."
+      },
+      "checks": [
+        {
+          "q": "What are the three stages of the classic instruction cycle?",
+          "options": [
+            "Load, link, run",
+            "Fetch, decode, execute",
+            "Read, write, commit",
+            "Push, pop, return"
+          ],
+          "answer": 1,
+          "why": "The CPU fetches the instruction, decodes it, executes it, and writes back any result."
+        },
+        {
+          "q": "Why is sequential access to a std::vector often faster than following std::list nodes?",
+          "options": [
+            "Vectors use virtual functions",
+            "Contiguous memory uses cache lines and hardware prefetching efficiently",
+            "Lists store smaller integers",
+            "The compiler cannot optimise lists at all"
+          ],
+          "answer": 1,
+          "why": "Caches fetch contiguous lines; pointer chasing causes cache misses and defeats prefetching."
+        },
+        {
+          "q": "What does the MMU do?",
+          "options": [
+            "Executes floating-point instructions",
+            "Translates virtual addresses to physical addresses using page tables",
+            "Stores files on disk",
+            "Manages USB devices"
+          ],
+          "answer": 1,
+          "why": "The memory management unit walks page tables and enforces permissions on every memory access."
+        }
+      ],
+      "summaryPoints": [
+        "CPUs run a fetch-decode-execute cycle with pipelining and out-of-order execution.",
+        "The memory hierarchy makes locality critical; caches fetch 64-byte lines.",
+        "MMU translation, privilege rings and interrupts are the hardware foundations of your kernel."
+      ]
+    }
+  ]
+}

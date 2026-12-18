@@ -1,0 +1,488 @@
+{
+  "id": "stage3",
+  "number": 3,
+  "title": "Memory and Pointers",
+  "icon": "memory",
+  "color": "#F4B95F",
+  "subtitle": "Take control of memory: addresses, pointers, lifetimes and the rules that keep them safe.",
+  "description": "Understand how objects are stored in memory, how pointers and references work, and how to allocate, use and release memory without leaks or undefined behaviour.",
+  "lessons": [
+    {
+      "id": "s3-l1",
+      "title": "Memory Addresses",
+      "minutes": 12,
+      "summary": "See memory the way the CPU does: a flat array of numbered bytes.",
+      "objectives": [
+        "Explain what a memory address is and take the address of a variable.",
+        "Print addresses in hexadecimal and interpret pointer sizes.",
+        "Relate addresses to byte-level storage and sizeof."
+      ],
+      "sections": [
+        {
+          "title": "Memory is a numbered array of bytes",
+          "body": "<p>Your process sees memory as a huge array of bytes, each with a unique numeric <b>address</b>. On x86_64 an address is 64 bits (8 bytes) wide, so pointers are 8 bytes. A variable of type <code>int</code> occupies 4 consecutive bytes; the address of the variable is the address of its first byte. The compiler and CPU handle the mapping from addresses to physical RAM using virtual memory and page tables, which you will implement yourself in Stage 7.</p><p>The unary <code>&amp;</code> operator yields a value's address. Its type is “pointer to T”. You print an address by converting it to an unsigned integer with <code>reinterpret_cast&lt;std::uintptr_t&gt;</code> and formatting it in hexadecimal with <code>{:#x}</code>.</p>"
+        },
+        {
+          "title": "Addresses in practice",
+          "body": "<p>Local variables usually live on the stack and their addresses are close together, often in descending order as new variables are pushed. Adjacent array elements are guaranteed to be contiguous: the address of <code>a[i+1]</code> is exactly <code>sizeof(T)</code> bytes after <code>a[i]</code>. Never rely on the relative order of unrelated variables; that is an implementation detail, not a language guarantee.</p>"
+        }
+      ],
+      "code": {
+        "title": "addresses.cpp",
+        "source": "#include <array>\n#include <cstdint>\n#include <format>\n#include <iostream>\n\nint main()\n{\n    int answer = 42;\n    double pi = 3.14159;\n    std::array<int, 4> values{10, 20, 30, 40};\n\n    auto addr = [](const void* p) {\n        return std::format(\"{:#018x}\", reinterpret_cast<std::uintptr_t>(p));\n    };\n\n    std::cout << \"answer  @ \" << addr(&answer) << \"  size \" << sizeof(answer) << '\\n';\n    std::cout << \"pi      @ \" << addr(&pi) << \"  size \" << sizeof(pi) << '\\n';\n    std::cout << \"values  @ \" << addr(values.data()) << \"  size \" << sizeof(values) << '\\n';\n\n    for (std::size_t i = 0; i < values.size(); ++i)\n        std::cout << \"values[\" << i << \"] @ \" << addr(&values[i]) << '\\n';\n\n    const auto step = reinterpret_cast<std::uintptr_t>(&values[1])\n                    - reinterpret_cast<std::uintptr_t>(&values[0]);\n    std::cout << \"stride between elements = \" << step << \" bytes\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Measure contiguity",
+        "body": "<p>Array elements are guaranteed to sit next to each other in memory.</p>",
+        "task": "Add a second std::array<long, 3> and print the addresses of its elements. Confirm that each address differs from the previous by sizeof(long).",
+        "hint": "On x86_64 Linux sizeof(long) is 8. Reuse the addr lambda and loop over the array."
+      },
+      "checks": [
+        {
+          "q": "What does the & operator produce when applied to an int variable?",
+          "options": [
+            "The value of the variable",
+            "The address of the variable in memory",
+            "The size of the variable",
+            "A copy of the variable on the heap"
+          ],
+          "answer": 1,
+          "why": "& takes the address of an object; the result is a pointer."
+        },
+        {
+          "q": "How many bytes does a pointer occupy on x86_64?",
+          "options": [
+            "2",
+            "4",
+            "8",
+            "16"
+          ],
+          "answer": 2,
+          "why": "Addresses on x86_64 are 64 bits wide; pointers hold addresses, so they are 8 bytes."
+        }
+      ],
+      "summaryPoints": [
+        "Memory is an array of addressable bytes; x86_64 addresses are 64-bit.",
+        "& yields an address; array elements are stored contiguously.",
+        "Print addresses in hex via uintptr_t and std::format."
+      ]
+    },
+    {
+      "id": "s3-l2",
+      "title": "Pointers",
+      "minutes": 14,
+      "summary": "Store and follow addresses with pointers, and learn to use nullptr safely.",
+      "objectives": [
+        "Declare pointers, take addresses and dereference them.",
+        "Distinguish pointer-to-const from const pointer.",
+        "Avoid dereferencing null or uninitialised pointers."
+      ],
+      "sections": [
+        {
+          "title": "A variable that holds an address",
+          "body": "<p>A pointer is a variable whose value is a memory address. <code>int* p = &amp;x;</code> makes <code>p</code> point at <code>x</code>. The dereference operator <code>*p</code> gives access to the object at that address; assigning <code>*p = 7</code> changes <code>x</code> itself. Pointers are the mechanism behind linked data structures, dynamic memory, and hardware registers mapped into memory.</p><p>Always initialise pointers. Use <code>nullptr</code> when a pointer points at nothing, and check it before dereferencing: dereferencing a null or uninitialised pointer is undefined behaviour and usually crashes your program.</p>"
+        },
+        {
+          "title": "Const and pointers",
+          "body": "<p>Read pointer declarations from right to left. <code>const int* p</code> (or <code>int const* p</code>) is a pointer to a const int: you cannot modify the value through <code>p</code>. <code>int* const p</code> is a const pointer: it always points at the same address, but you can modify the value. <code>const int* const p</code> is both. Prefer pointer-to-const for function parameters that only read data.</p>"
+        }
+      ],
+      "code": {
+        "title": "pointers.cpp",
+        "source": "#include <iostream>\n\nvoid printValue(const int* ptr)\n{\n    if (ptr != nullptr)\n        std::cout << \"value = \" << *ptr << '\\n';\n    else\n        std::cout << \"pointer is null\\n\";\n}\n\nint main()\n{\n    int x = 10;\n    int y = 25;\n\n    int* p = &x;\n    std::cout << \"x = \" << x << \", *p = \" << *p << '\\n';\n\n    *p = 99;                       // writes through the pointer\n    std::cout << \"x = \" << x << '\\n';\n\n    p = &y;                        // re-point p at another variable\n    std::cout << \"*p = \" << *p << '\\n';\n\n    int* empty = nullptr;\n    printValue(&x);\n    printValue(empty);\n\n    const int* reader = &x;        // cannot write through reader\n    std::cout << \"reader sees \" << *reader << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Swap through pointers",
+        "body": "<p>Pointers let a function reach back into the caller's variables.</p>",
+        "task": "Write void swap(int* a, int* b) that exchanges the values pointed to. Call it from main and print before and after.",
+        "hint": "Store *a in a temporary int, assign *a = *b, then *b = temp. Call swap(&x, &y)."
+      },
+      "checks": [
+        {
+          "q": "If int x = 5; int* p = &x; what does *p = 8; do?",
+          "options": [
+            "Changes p to point at 8",
+            "Sets x to 8",
+            "Declares a new variable named p",
+            "Causes a compile error"
+          ],
+          "answer": 1,
+          "why": "*p names the object p points to, which is x, so x becomes 8."
+        },
+        {
+          "q": "What is int* const p?",
+          "options": [
+            "A pointer that cannot be changed, but the int it points to can",
+            "A pointer that can be changed, but the int cannot",
+            "Both the pointer and the int are constant",
+            "An invalid declaration"
+          ],
+          "answer": 0,
+          "why": "The const applies to the pointer itself: p always points at the same address, but *p can be modified."
+        }
+      ],
+      "summaryPoints": [
+        "A pointer stores an address; * accesses the object at that address.",
+        "Initialise pointers and check for nullptr before dereferencing.",
+        "const int* protects the value; int* const protects the pointer."
+      ]
+    },
+    {
+      "id": "s3-l3",
+      "title": "References",
+      "minutes": 13,
+      "summary": "Create aliases for existing objects and use references for clean interfaces.",
+      "objectives": [
+        "Explain what a reference is and how it differs from a pointer.",
+        "Use reference parameters to modify caller state cleanly.",
+        "Recognise when references dangle."
+      ],
+      "sections": [
+        {
+          "title": "An alias, not a copy",
+          "body": "<p>A reference is another name for an existing object. <code>int&amp; ref = x;</code> makes <code>ref</code> an alias for <code>x</code>; every use of <code>ref</code> is exactly a use of <code>x</code>. A reference must be initialised when declared and can never be reseated to refer to a different object. There is no such thing as a null reference (though a reference can be bound to a dereferenced invalid pointer, which is undefined behaviour).</p><p>Use references when you need to modify a caller's object (<code>void update(Player&amp; p)</code>) or read it without copying (<code>void print(const Player&amp; p)</code>). Use pointers when you need “no object” (nullptr), reseating, pointer arithmetic, or to make ownership explicit in low-level code.</p>"
+        },
+        {
+          "title": "Lifetime of references",
+          "body": "<p>A reference is only valid while the object it refers to is alive. Returning a reference to a local variable, or keeping a reference to a vector element after the vector reallocates, leaves a <b>dangling reference</b>. Later use is undefined behaviour. In modern C++, prefer references for parameters and locals, and smart pointers for ownership.</p>"
+        }
+      ],
+      "code": {
+        "title": "references.cpp",
+        "source": "#include <iostream>\n#include <string>\n\nvoid addExperience(int& xp, int amount)\n{\n    xp += amount;\n}\n\nvoid appendTag(std::string& text, const std::string& tag)\n{\n    text += \" [\";\n    text += tag;\n    text += ']';\n}\n\nint main()\n{\n    int experience = 100;\n    addExperience(experience, 40);\n    std::cout << \"xp = \" << experience << '\\n';\n\n    std::string log = \"boot\";\n    appendTag(log, \"ok\");\n    std::cout << \"log = \" << log << '\\n';\n\n    int value = 7;\n    int& alias = value;\n    ++alias;\n    std::cout << \"value = \" << value << \", alias = \" << alias << '\\n';\n\n    const int& reader = value;      // read-only alias\n    std::cout << \"reader = \" << reader << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Reference vs pointer",
+        "body": "<p>Both can modify the caller's variable; references use cleaner call syntax.</p>",
+        "task": "Rewrite the swap exercise from the previous lesson as void swap(int& a, int& b). Compare how the call looks with references versus pointers.",
+        "hint": "Inside the function use a and b directly like ordinary ints. Call it as swap(x, y) with no & at the call site."
+      },
+      "checks": [
+        {
+          "q": "Which statement about references is true?",
+          "options": [
+            "A reference can be left uninitialised",
+            "A reference can be reseated to another object later",
+            "A reference must be initialised and always names the same object",
+            "A reference is a pointer that can be null"
+          ],
+          "answer": 2,
+          "why": "References are bound at initialisation and cannot be changed to refer to something else."
+        },
+        {
+          "q": "When is a reference parameter preferred over a pointer parameter?",
+          "options": [
+            "When the argument is optional and may be absent",
+            "When the function always needs an object and no re-seating is required",
+            "When pointer arithmetic is needed",
+            "When you want to allocate memory"
+          ],
+          "answer": 1,
+          "why": "References express “always present” and give simpler call syntax; pointers express optionality and indirection."
+        }
+      ],
+      "summaryPoints": [
+        "A reference is an alias for an existing object and cannot be reseated.",
+        "const T& reads without copying; T& allows modification.",
+        "Never use a reference after its referred object's lifetime ends."
+      ]
+    },
+    {
+      "id": "s3-l4",
+      "title": "Pointer Arithmetic",
+      "minutes": 13,
+      "summary": "Walk through contiguous memory with pointer arithmetic and understand the one-past-the-end rule.",
+      "objectives": [
+        "Relate array indexing to pointer arithmetic.",
+        "Compute pointer differences and reason about strides.",
+        "Respect the one-past-the-end rule."
+      ],
+      "sections": [
+        {
+          "title": "Stepping by elements",
+          "body": "<p>In most expressions an array name decays to a pointer to its first element, so <code>values</code> becomes <code>&amp;values[0]</code>. Adding an integer to a pointer moves it by whole elements, not bytes: if <code>p</code> points to an <code>int</code>, <code>p + 1</code> advances by <code>sizeof(int)</code> bytes. The language defines <code>p[i]</code> as exactly <code>*(p + i)</code>.</p><p>Subtracting two pointers into the same array yields the number of elements between them, with type <code>std::ptrdiff_t</code>. A pointer may legally point one element past the end of an array; this lets loops use <code>p != end</code>. You must never dereference the one-past-the-end pointer.</p>"
+        },
+        {
+          "title": "Loops with begin and end",
+          "body": "<p>The standard library exposes <code>std::begin</code> and <code>std::end</code> (or <code>data()</code> and <code>data() + size()</code> for containers), making pointer loops explicit. Modern C++ usually prefers iterators or range-for, but pointer arithmetic is essential for understanding how those abstractions work under the hood, and for parsing raw buffers in kernel code.</p>"
+        }
+      ],
+      "code": {
+        "title": "pointer_arithmetic.cpp",
+        "source": "#include <array>\n#include <cstddef>\n#include <iostream>\n\nstd::size_t manualLength(const char* text)\n{\n    const char* cursor = text;\n    while (*cursor != '\\0')\n        ++cursor;\n    return static_cast<std::size_t>(cursor - text);\n}\n\nint main()\n{\n    std::array<int, 5> values{10, 20, 30, 40, 50};\n\n    int* begin = values.data();\n    int* end = begin + values.size();   // one past the last element\n\n    for (int* p = begin; p != end; ++p)\n        std::cout << *p << ' ';\n    std::cout << '\\n';\n\n    std::cout << \"values[2] = \" << values[2] << \", *(begin + 2) = \" << *(begin + 2) << '\\n';\n    std::cout << \"end - begin = \" << (end - begin) << \" elements\\n\";\n    std::cout << \"sizeof(*begin) = \" << sizeof(*begin) << \" bytes\\n\";\n\n    std::cout << \"manualLength(\\\"kernel\\\") = \" << manualLength(\"kernel\") << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Walk a raw array",
+        "body": "<p>Pointer arithmetic explains why C arrays do not carry their size with them.</p>",
+        "task": "Write a function int* findValue(int* begin, int* end, int target) that returns a pointer to the first matching element or end if absent. Use it on an array of numbers.",
+        "hint": "Loop while (begin != end), test *begin == target, and increment begin. Compare the result with array.data() + array.size() to detect not found."
+      },
+      "checks": [
+        {
+          "q": "If int* p points to a[0] and sizeof(int) is 4, how many bytes does p + 3 advance?",
+          "options": [
+            "3",
+            "4",
+            "12",
+            "16"
+          ],
+          "answer": 2,
+          "why": "Pointer arithmetic scales by the pointed-to type: 3 * 4 = 12 bytes."
+        },
+        {
+          "q": "What may you legally do with a one-past-the-end pointer?",
+          "options": [
+            "Dereference it to read the next element",
+            "Compare it with other pointers into the same array and not dereference it",
+            "Write to it safely",
+            "Nothing at all"
+          ],
+          "answer": 1,
+          "why": "One-past-the-end is valid for comparison and arithmetic bounds, but dereferencing it is undefined behaviour."
+        }
+      ],
+      "summaryPoints": [
+        "p + i moves by i elements of the pointed-to type; p[i] equals *(p + i).",
+        "Pointer differences give element counts within the same array.",
+        "One-past-the-end pointers may be compared but never dereferenced."
+      ]
+    },
+    {
+      "id": "s3-l5",
+      "title": "Stack vs Heap",
+      "minutes": 14,
+      "summary": "Understand the two main places your objects live and what that means for lifetime and speed.",
+      "objectives": [
+        "Describe the roles of the stack and the heap in a process.",
+        "Explain automatic versus dynamic storage duration.",
+        "Choose where an object should live."
+      ],
+      "sections": [
+        {
+          "title": "Two regions, different rules",
+          "body": "<p>Each running process has several memory regions. The <b>stack</b> holds function call frames: parameters, local variables and return addresses. It grows and shrinks automatically as functions are called and return, so allocation is extremely fast — adjusting one CPU register. Stack memory is reused when a function returns; anything that points into a dead frame dangles. Stacks are typically limited to a few megabytes (often 8 MB on Linux), so large buffers do not belong there.</p><p>The <b>heap</b> is a pool of memory managed dynamically. You request a block with <code>new</code> and return it with <code>delete</code>. Heap objects live until you destroy them, independent of the function that created them. That flexibility costs performance and introduces the risk of leaks and dangling pointers. The standard library containers such as <code>std::vector</code> and <code>std::string</code> manage heap memory for you.</p>"
+        },
+        {
+          "title": "A process in memory",
+          "body": "<p>On Linux x86_64 a process typically has a text segment for machine code, a data segment for globals, a heap that grows upward, memory-mapped regions for shared libraries, and a stack that grows downward from high addresses. The heap and stack grow towards each other, with unused address space between them. In Stage 6 you will inspect a real memory map, and in Stage 7 you will control these regions in your own kernel.</p>"
+        }
+      ],
+      "code": {
+        "title": "stack_heap.cpp",
+        "source": "#include <cstdint>\n#include <format>\n#include <iostream>\n\nint main()\n{\n    int stackValue = 7;\n    int* heapValue = new int(42);\n\n    auto addr = [](const void* p) {\n        return std::format(\"{:#018x}\", reinterpret_cast<std::uintptr_t>(p));\n    };\n\n    std::cout << \"stack object @ \" << addr(&stackValue) << \" value \" << stackValue << '\\n';\n    std::cout << \"heap object  @ \" << addr(heapValue) << \" value \" << *heapValue << '\\n';\n    std::cout << \"the pointer variable itself lives on the stack @ \" << addr(&heapValue) << '\\n';\n\n    *heapValue += 1;\n    std::cout << \"updated heap value = \" << *heapValue << '\\n';\n\n    delete heapValue;      // return the block to the heap\n    heapValue = nullptr;\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Lifetime beyond a scope",
+        "body": "<p>An object created with new survives until delete even if the creating function has returned.</p>",
+        "task": "Write a function int* makeCounter() that allocates an int with new, sets it to 0 and returns the pointer. In main, increment it twice, print it, then delete it. Observe that the pointer remains valid after the function returns.",
+        "hint": "Return the pointer by value. The caller is now responsible for calling delete and should not use the pointer afterwards."
+      },
+      "checks": [
+        {
+          "q": "Which allocation is usually faster?",
+          "options": [
+            "Heap allocation with new",
+            "Stack allocation of a local variable",
+            "Both are identical in cost",
+            "Neither is allowed in C++"
+          ],
+          "answer": 1,
+          "why": "Stack allocation only adjusts the stack pointer; heap allocation must find and manage a free block."
+        },
+        {
+          "q": "What happens to a stack variable when its function returns?",
+          "options": [
+            "It becomes a heap object",
+            "Its lifetime ends and its storage may be reused",
+            "It stays alive until the program exits",
+            "It is automatically moved to the heap"
+          ],
+          "answer": 1,
+          "why": "Automatic storage duration ends at the end of the enclosing block; pointers to it become dangling."
+        }
+      ],
+      "summaryPoints": [
+        "Stack frames hold locals and are managed automatically, fast, and limited in size.",
+        "Heap objects are created with new and live until delete.",
+        "Library containers manage heap memory for you with automatic lifetimes."
+      ]
+    },
+    {
+      "id": "s3-l6",
+      "title": "new, delete and Object Lifetimes",
+      "minutes": 15,
+      "summary": "Create objects with dynamic storage duration and understand exactly when constructors and destructors run.",
+      "objectives": [
+        "Allocate single objects and arrays with new and release them with delete / delete[].",
+        "Describe when an object's lifetime begins and ends.",
+        "Match every allocation with the right form of delete."
+      ],
+      "sections": [
+        {
+          "title": "Allocating and freeing",
+          "body": "<p><code>new T</code> allocates enough memory for a <code>T</code> on the heap, runs its constructor, and returns a pointer. <code>new T[n]</code> allocates an array of <code>n</code> objects, calling each constructor. You free them with <code>delete p</code> and <code>delete[] p</code> respectively. Mixing them up — calling <code>delete</code> on an array — is undefined behaviour. For a single int you can initialise the value: <code>new int{42}</code>.</p><p>Every successfully allocated block must be freed exactly once. The matching <code>delete</code> runs the destructor and then returns the memory to the allocator. After <code>delete</code>, the pointer value is still the old address but no longer points to a live object; set it to <code>nullptr</code> if it remains in scope.</p>"
+        },
+        {
+          "title": "Lifetime is a precise concept",
+          "body": "<p>An object's lifetime begins when its constructor finishes (for class types) or when storage is obtained with a value (for scalars) and ends at the earlier of its destruction or storage release. For automatic objects that is the closing brace of their block; for dynamic objects it is the <code>delete</code>. Understanding lifetime is what lets RAII work: tie resource release to object destruction and it cannot be forgotten.</p>"
+        }
+      ],
+      "code": {
+        "title": "lifetimes.cpp",
+        "source": "#include <iostream>\n#include <string>\n\nstruct Tracker {\n    std::string name;\n    explicit Tracker(std::string n) : name(std::move(n))\n    {\n        std::cout << \"  construct \" << name << '\\n';\n    }\n    ~Tracker()\n    {\n        std::cout << \"  destroy   \" << name << '\\n';\n    }\n};\n\nint main()\n{\n    std::cout << \"entering scope\\n\";\n    Tracker automatic{\"stack-object\"};\n\n    std::cout << \"allocating on heap\\n\";\n    Tracker* dynamic = new Tracker{\"heap-object\"};\n    delete dynamic;\n\n    std::cout << \"allocating array\\n\";\n    Tracker* group = new Tracker[2]{Tracker{\"array-0\"}, Tracker{\"array-1\"}};\n    delete[] group;\n\n    std::cout << \"leaving scope\\n\";\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Watch the order",
+        "body": "<p>Before running, predict the exact order of construct and destroy messages.</p>",
+        "task": "Run the example. Then move the automatic Tracker into an inner pair of braces and observe when its destructor runs relative to other output.",
+        "hint": "An automatic object is destroyed at the closing brace of the block where it was declared, in reverse order of construction."
+      },
+      "checks": [
+        {
+          "q": "How must memory allocated with new int[10] be freed?",
+          "options": [
+            "delete p;",
+            "delete[] p;",
+            "free(p);",
+            "It is freed automatically"
+          ],
+          "answer": 1,
+          "why": "Arrays allocated with new[] must be freed with delete[] so every element's destructor can run."
+        },
+        {
+          "q": "When does the destructor of a heap-allocated object run?",
+          "options": [
+            "When the function that allocated it returns",
+            "When delete is called on it",
+            "At program startup",
+            "Whenever the garbage collector decides"
+          ],
+          "answer": 1,
+          "why": "Dynamic objects are destroyed explicitly by delete; there is no automatic cleanup for raw new."
+        }
+      ],
+      "summaryPoints": [
+        "new / new[] create objects on the heap; delete / delete[] end their lifetime.",
+        "Constructors run on allocation and destructors on destruction.",
+        "Mismatched delete, double delete and leaks are errors you must prevent."
+      ]
+    },
+    {
+      "id": "s3-l7",
+      "title": "Memory Leaks and Dangling Pointers",
+      "minutes": 14,
+      "summary": "Recognise the two classic memory bugs and learn habits that prevent them.",
+      "objectives": [
+        "Define memory leaks, double free and use-after-free.",
+        "Explain how dangling pointers arise.",
+        "Use ownership discipline and sanitizers to find memory bugs."
+      ],
+      "sections": [
+        {
+          "title": "Leaks and dangling pointers",
+          "body": "<p>A <b>memory leak</b> happens when you allocate memory and lose every pointer to it without calling <code>delete</code>. The program keeps running but its memory use grows. A long-running service or kernel that leaks will eventually exhaust memory. A <b>dangling pointer</b> still holds an address after the object there has been destroyed. Reading or writing through it is use-after-free, which may corrupt unrelated data or crash unpredictably. Deleting the same block twice is a double free.</p><p>Common sources of dangling pointers: returning the address of a local variable, keeping a pointer after <code>delete</code>, and keeping pointers into a vector or string after it reallocates. Setting a pointer to <code>nullptr</code> after <code>delete</code> helps, but copies of the pointer still dangle, so the real fix is clear ownership.</p>"
+        },
+        {
+          "title": "Tools and habits",
+          "body": "<p>Compile with sanitizers while learning: <code>-fsanitize=address,undefined</code> makes AddressSanitizer report leaks, use-after-free and out-of-bounds accesses with exact source locations. In modern C++, prefer containers and smart pointers (<code>std::unique_ptr</code>, <code>std::vector</code>) so you rarely write raw <code>new</code> and <code>delete</code> at all. In your kernel you will build your own allocator, so you must understand the raw rules first.</p>"
+        }
+      ],
+      "code": {
+        "title": "ownership.cpp",
+        "source": "#include <iostream>\n\nstruct Resource {\n    int id;\n    explicit Resource(int value) : id(value) { std::cout << \"acquire \" << id << '\\n'; }\n    ~Resource() { std::cout << \"release \" << id << '\\n'; }\n};\n\nint main()\n{\n    Resource* handle = new Resource(7);\n    std::cout << \"using \" << handle->id << '\\n';\n\n    delete handle;        // end the object's lifetime\n    handle = nullptr;     // remove the stale address\n\n    if (handle == nullptr)\n        std::cout << \"handle cleared; no dangling use\\n\";\n\n    // A local object releases itself at the end of scope.\n    Resource local(9);\n    std::cout << \"using \" << local.id << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Find the bug",
+        "body": "<p>Read this function carefully:</p><p><code>int* makeValue() { int local = 42; return &amp;local; }</code></p>",
+        "task": "Explain why calling makeValue() and dereferencing the result is undefined behaviour. Then rewrite it correctly in two ways: returning by value, and allocating with new (with the caller deleting).",
+        "hint": "local lives on the stack frame of makeValue. Once makeValue returns, that frame is gone, so the address points into dead stack memory."
+      },
+      "checks": [
+        {
+          "q": "What is a memory leak?",
+          "options": [
+            "Reading memory that has been freed",
+            "Allocated memory that is never freed because all pointers to it were lost",
+            "Deleting a pointer twice",
+            "Using a pointer before initialising it"
+          ],
+          "answer": 1,
+          "why": "A leak is unreachable allocated memory that the program can no longer release."
+        },
+        {
+          "q": "Which code creates a dangling pointer?",
+          "options": [
+            "int x = 5; int* p = &x;",
+            "int* p = new int(5); delete p;",
+            "int* p = nullptr;",
+            "int a[3]{}; int* p = a;"
+          ],
+          "answer": 1,
+          "why": "After delete p, the address stored in p no longer refers to a live object. Setting p to nullptr afterwards avoids accidental use."
+        }
+      ],
+      "summaryPoints": [
+        "Leaks lose allocated memory; dangling pointers reference dead objects.",
+        "Returning addresses of locals and using pointers after delete cause use-after-free.",
+        "Use sanitizers while learning and smart pointers/containers for ownership."
+      ]
+    },
+    {
+      "id": "s3-l8",
+      "title": "Undefined Behavior",
+      "minutes": 14,
+      "summary": "Learn what undefined behaviour is, why optimisers exploit it, and how to stay clear of it.",
+      "objectives": [
+        "Define undefined behaviour and list common causes.",
+        "Explain why UB is more dangerous than a guaranteed crash.",
+        "Distinguish signed overflow (UB) from unsigned wraparound (defined)."
+      ],
+      "sections": [
+        {
+          "title": "No requirements at all",
+          "body": "<p>The C++ standard describes some operations as <b>undefined behaviour (UB)</b>: the standard imposes no requirements on what the program does. The compiler may generate code that crashes, silently produces wrong answers, or appears to work today and breaks after an unrelated change. Because the compiler is allowed to <i>assume</i> UB never happens, optimisations can delete checks or transform loops in shocking ways.</p><p>Classic sources: out-of-bounds array or vector access, reading uninitialised variables, signed integer overflow, dereferencing null or dangling pointers, shifting by too many bits, and data races between threads. Unsigned arithmetic is different: it is defined to wrap modulo 2<sup>N</sup>.</p>"
+        },
+        {
+          "title": "Staying safe",
+          "body": "<p>Enable warnings (<code>-Wall -Wextra</code>) and sanitizers (<code>-fsanitize=address,undefined</code>) during development. Use containers and <code>.at()</code> when you want bounds checking, initialise every variable, and keep lifetimes simple. Later, when writing a kernel, remember that there is no safety net: the same discipline prevents triple faults and silent memory corruption.</p>"
+        }
+      ],
+      "code": {
+        "title": "well_defined.cpp",
+        "source": "#include <cstdint>\n#include <iostream>\n#include <limits>\n\nint main()\n{\n    // Unsigned overflow is defined: it wraps modulo 2^32.\n    std::uint8_t small = 250;\n    small = static_cast<std::uint8_t>(small + 10);\n    std::cout << \"uint8_t 250 + 10 wraps to \" << static_cast<int>(small) << '\\n';\n\n    // Signed overflow is undefined, so compute in a wider type first.\n    int big = std::numeric_limits<int>::max();\n    long long safe = static_cast<long long>(big) + 1;\n    std::cout << \"int max = \" << big << \", widened + 1 = \" << safe << '\\n';\n\n    // Initialise before reading.\n    int total = 0;\n    for (int value : {1, 2, 3})\n        total += value;\n    std::cout << \"total = \" << total << '\\n';\n    return 0;\n}",
+        "runnable": true
+      },
+      "practical": {
+        "title": "Classify the bug",
+        "body": "<p>Consider these three fragments: (a) <code>int a[3]; a[3] = 1;</code> (b) <code>unsigned u = 0; u--;</code> (c) <code>int x; std::cout &lt;&lt; x;</code>.</p>",
+        "task": "For each fragment, decide whether it is undefined behaviour or well-defined. Explain your reasoning, then describe how a sanitizer or compiler warning would help you catch it.",
+        "hint": "(a) writes one past the end: UB. (b) unsigned wraparound is well-defined and yields the maximum unsigned value. (c) reads an uninitialised int: UB."
+      },
+      "checks": [
+        {
+          "q": "What happens when signed integer addition overflows in C++?",
+          "options": [
+            "It wraps around like unsigned arithmetic",
+            "It is undefined behaviour",
+            "The program throws std::overflow_error automatically",
+            "The result is always zero"
+          ],
+          "answer": 1,
+          "why": "Signed overflow is undefined behaviour; unsigned arithmetic wraps modulo 2^N."
+        }
+      ],
+      "summaryPoints": [
+        "Undefined behaviour means the standard guarantees nothing about the program's behaviour.",
+        "Optimisers may assume UB never occurs, so bugs can be silent and unpredictable.",
+        "Use warnings, sanitizers, initialisation and bounds-safe containers to avoid UB."
+      ]
+    }
+  ]
+}

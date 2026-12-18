@@ -1,0 +1,1681 @@
+{
+  "demos": [
+    {
+      "id": "demo-variables",
+      "title": "Variables in Memory",
+      "kind": "cells",
+      "description": "Watch int, double and char variables being created on the stack and updated by assignment.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int age = 25;\n    double price = 19.99;\n    char grade = 'A';\n    age = age + 1;\n    price = price * 2;\n    std::cout << age << ' ' << price << ' ' << grade << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 5,
+          "caption": "Declare and initialise age",
+          "detail": "The name age refers to 4 bytes on the stack that now hold 25.",
+          "cells": [
+            {
+              "name": "age",
+              "type": "int",
+              "value": "25",
+              "address": "0x7ffd2a10",
+              "state": "new",
+              "group": "Stack"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "Declare and initialise price",
+          "detail": "A double is usually 8 bytes and can store a fractional value.",
+          "cells": [
+            {
+              "name": "age",
+              "type": "int",
+              "value": "25",
+              "address": "0x7ffd2a10",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "price",
+              "type": "double",
+              "value": "19.99",
+              "address": "0x7ffd2a18",
+              "state": "new",
+              "group": "Stack"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "Declare and initialise grade",
+          "detail": "A char is a single byte holding the character code for 'A'.",
+          "cells": [
+            {
+              "name": "age",
+              "type": "int",
+              "value": "25",
+              "address": "0x7ffd2a10",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "price",
+              "type": "double",
+              "value": "19.99",
+              "address": "0x7ffd2a18",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "grade",
+              "type": "char",
+              "value": "'A'",
+              "address": "0x7ffd2a14",
+              "state": "new",
+              "group": "Stack"
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "age = age + 1",
+          "detail": "The right-hand side is evaluated first (25 + 1), then stored back into age. The old value is overwritten.",
+          "cells": [
+            {
+              "name": "age",
+              "type": "int",
+              "value": "26",
+              "address": "0x7ffd2a10",
+              "state": "changed",
+              "group": "Stack"
+            },
+            {
+              "name": "price",
+              "type": "double",
+              "value": "19.99",
+              "address": "0x7ffd2a18",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "grade",
+              "type": "char",
+              "value": "'A'",
+              "address": "0x7ffd2a14",
+              "state": "normal",
+              "group": "Stack"
+            }
+          ]
+        },
+        {
+          "line": 9,
+          "caption": "price = price * 2",
+          "detail": "19.99 * 2 produces 39.98, which replaces the value stored in price.",
+          "cells": [
+            {
+              "name": "age",
+              "type": "int",
+              "value": "26",
+              "address": "0x7ffd2a10",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "price",
+              "type": "double",
+              "value": "39.98",
+              "address": "0x7ffd2a18",
+              "state": "changed",
+              "group": "Stack"
+            },
+            {
+              "name": "grade",
+              "type": "char",
+              "value": "'A'",
+              "address": "0x7ffd2a14",
+              "state": "normal",
+              "group": "Stack"
+            }
+          ]
+        },
+        {
+          "line": 10,
+          "caption": "Print the three values",
+          "detail": "std::cout reads the current values and prints: 26 39.98 A",
+          "cells": [
+            {
+              "name": "age",
+              "type": "int",
+              "value": "26",
+              "address": "0x7ffd2a10",
+              "state": "active",
+              "group": "Stack"
+            },
+            {
+              "name": "price",
+              "type": "double",
+              "value": "39.98",
+              "address": "0x7ffd2a18",
+              "state": "active",
+              "group": "Stack"
+            },
+            {
+              "name": "grade",
+              "type": "char",
+              "value": "'A'",
+              "address": "0x7ffd2a14",
+              "state": "active",
+              "group": "Stack"
+            }
+          ],
+          "output": "26 39.98 A\n"
+        }
+      ]
+    },
+    {
+      "id": "demo-pointers",
+      "title": "Pointers: Addresses and Dereferencing",
+      "kind": "cells",
+      "description": "A pointer stores the address of another variable. Change the value through the pointer and watch the original update.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int value = 42;\n    int* ptr = &value;\n    *ptr = 100;\n    std::cout << value << '\\n';\n    ptr = nullptr;\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 5,
+          "caption": "Create an int on the stack",
+          "detail": "value is an int object at (illustrative) address 0x7ffd1000 holding 42.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int",
+              "value": "42",
+              "address": "0x7ffd1000",
+              "state": "new",
+              "group": "Stack"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "Store the address of value in a pointer",
+          "detail": "&value takes the address of value. ptr holds 0x7ffd1000, so we say ptr points to value.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int",
+              "value": "42",
+              "address": "0x7ffd1000",
+              "state": "active",
+              "group": "Stack"
+            },
+            {
+              "name": "ptr",
+              "type": "int*",
+              "value": "0x7ffd1000",
+              "address": "0x7ffd1008",
+              "state": "new",
+              "group": "Stack",
+              "pointsTo": "value"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "*ptr = 100",
+          "detail": "Dereferencing ptr (*ptr) reaches the object it points to. Writing 100 through ptr changes value itself.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int",
+              "value": "100",
+              "address": "0x7ffd1000",
+              "state": "changed",
+              "group": "Stack"
+            },
+            {
+              "name": "ptr",
+              "type": "int*",
+              "value": "0x7ffd1000",
+              "address": "0x7ffd1008",
+              "state": "active",
+              "group": "Stack",
+              "pointsTo": "value"
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "Print value",
+          "detail": "value is now 100, so the program prints 100. No copy was made: ptr and value refer to the same int object.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int",
+              "value": "100",
+              "address": "0x7ffd1000",
+              "state": "active",
+              "group": "Stack"
+            },
+            {
+              "name": "ptr",
+              "type": "int*",
+              "value": "0x7ffd1000",
+              "address": "0x7ffd1008",
+              "state": "active",
+              "group": "Stack",
+              "pointsTo": "value"
+            }
+          ],
+          "output": "100\n"
+        },
+        {
+          "line": 9,
+          "caption": "Reset the pointer",
+          "detail": "ptr = nullptr makes ptr point to nothing. value is untouched and still holds 100.",
+          "cells": [
+            {
+              "name": "value",
+              "type": "int",
+              "value": "100",
+              "address": "0x7ffd1000",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "ptr",
+              "type": "int*",
+              "value": "nullptr",
+              "address": "0x7ffd1008",
+              "state": "changed",
+              "group": "Stack"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-arrays",
+      "title": "Arrays and Loop Indexing",
+      "kind": "cells",
+      "description": "Array elements sit next to each other in memory. Watch a for loop visit every element and update it.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int scores[4] = {70, 85, 92, 60};\n    for (int i = 0; i < 4; ++i)\n        scores[i] = scores[i] + 5;\n    std::cout << scores[1] << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 5,
+          "caption": "Create the array",
+          "detail": "Four ints are allocated contiguously. scores[i] lives at base address + i * sizeof(int).",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "70",
+              "address": "0x7ffd3000",
+              "state": "new",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "85",
+              "address": "0x7ffd3004",
+              "state": "new",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "92",
+              "address": "0x7ffd3008",
+              "state": "new",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd300c",
+              "state": "new",
+              "group": "Array scores"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "Start the loop: i = 0",
+          "detail": "The condition 0 < 4 is true, so the body runs with i equal to 0.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "70",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "85",
+              "address": "0x7ffd3004",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "92",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "0",
+              "address": "0x7ffd3010",
+              "state": "new",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "Add 5 to scores[0]",
+          "detail": "i is 0, so scores[i] is scores[0]: 70 + 5 = 75.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "changed",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "85",
+              "address": "0x7ffd3004",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "92",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "0",
+              "address": "0x7ffd3010",
+              "state": "active",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "++i: i becomes 1",
+          "detail": "The condition 1 < 4 is still true.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "85",
+              "address": "0x7ffd3004",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "92",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "1",
+              "address": "0x7ffd3010",
+              "state": "changed",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "Add 5 to scores[1]",
+          "detail": "85 + 5 = 90.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "90",
+              "address": "0x7ffd3004",
+              "state": "changed",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "92",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "1",
+              "address": "0x7ffd3010",
+              "state": "active",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "++i: i becomes 2",
+          "detail": "2 < 4 is true.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "90",
+              "address": "0x7ffd3004",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "92",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "2",
+              "address": "0x7ffd3010",
+              "state": "changed",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "Add 5 to scores[2]",
+          "detail": "92 + 5 = 97.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "90",
+              "address": "0x7ffd3004",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "97",
+              "address": "0x7ffd3008",
+              "state": "changed",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "2",
+              "address": "0x7ffd3010",
+              "state": "active",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "++i: i becomes 3",
+          "detail": "3 < 4 is true.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "90",
+              "address": "0x7ffd3004",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "97",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "60",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "3",
+              "address": "0x7ffd3010",
+              "state": "changed",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "Add 5 to scores[3]",
+          "detail": "60 + 5 = 65. All four elements have been updated.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "90",
+              "address": "0x7ffd3004",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "97",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "65",
+              "address": "0x7ffd300c",
+              "state": "changed",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "3",
+              "address": "0x7ffd3010",
+              "state": "active",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "++i: i becomes 4, loop ends",
+          "detail": "4 < 4 is false, so the loop stops before touching scores[4] (which does not exist).",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "90",
+              "address": "0x7ffd3004",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "97",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "65",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "4",
+              "address": "0x7ffd3010",
+              "state": "changed",
+              "group": "Loop variable"
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "Print scores[1]",
+          "detail": "scores[1] is 90, so the program prints 90. Check that the index 1 selects the second element.",
+          "cells": [
+            {
+              "name": "scores[0]",
+              "type": "int",
+              "value": "75",
+              "address": "0x7ffd3000",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[1]",
+              "type": "int",
+              "value": "90",
+              "address": "0x7ffd3004",
+              "state": "active",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[2]",
+              "type": "int",
+              "value": "97",
+              "address": "0x7ffd3008",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "scores[3]",
+              "type": "int",
+              "value": "65",
+              "address": "0x7ffd300c",
+              "state": "normal",
+              "group": "Array scores"
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": "4",
+              "address": "0x7ffd3010",
+              "state": "normal",
+              "group": "Loop variable"
+            }
+          ],
+          "output": "90\n"
+        }
+      ]
+    },
+    {
+      "id": "demo-stackheap",
+      "title": "Stack vs Heap",
+      "kind": "cells",
+      "description": "Local variables live on the stack; objects created with new live on the heap until you delete them.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int x = 10;                      // stack\n    int* data = new int[3]{1, 2, 3}; // heap\n    data[1] = 99;\n    std::cout << x + data[1] << '\\n';\n    delete[] data;\n    data = nullptr;\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 5,
+          "caption": "Local variable on the stack",
+          "detail": "x is stored directly in main's stack frame. It is destroyed automatically when main returns.",
+          "cells": [
+            {
+              "name": "x",
+              "type": "int",
+              "value": "10",
+              "address": "0x7ffd4000",
+              "state": "new",
+              "group": "Stack"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "Heap allocation with new[]",
+          "detail": "new int[3]{1, 2, 3} reserves space on the heap for three ints. The local pointer data stores the address of the first element.",
+          "cells": [
+            {
+              "name": "x",
+              "type": "int",
+              "value": "10",
+              "address": "0x7ffd4000",
+              "state": "new",
+              "group": "Stack"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55a010",
+              "address": "0x7ffd4008",
+              "state": "new",
+              "group": "Stack",
+              "pointsTo": "data[0]"
+            },
+            {
+              "name": "data[0]",
+              "type": "int",
+              "value": "1",
+              "address": "0x55a010",
+              "state": "new",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[1]",
+              "type": "int",
+              "value": "2",
+              "address": "0x55a014",
+              "state": "new",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[2]",
+              "type": "int",
+              "value": "3",
+              "address": "0x55a018",
+              "state": "new",
+              "group": "Heap buffer (new int[3])"
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "Write through the pointer",
+          "detail": "data[1] is the second int in the heap buffer; it changes from 2 to 99. The stack variable x is untouched.",
+          "cells": [
+            {
+              "name": "x",
+              "type": "int",
+              "value": "10",
+              "address": "0x7ffd4000",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55a010",
+              "address": "0x7ffd4008",
+              "state": "active",
+              "group": "Stack",
+              "pointsTo": "data[0]"
+            },
+            {
+              "name": "data[0]",
+              "type": "int",
+              "value": "1",
+              "address": "0x55a010",
+              "state": "normal",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[1]",
+              "type": "int",
+              "value": "99",
+              "address": "0x55a014",
+              "state": "changed",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[2]",
+              "type": "int",
+              "value": "3",
+              "address": "0x55a018",
+              "state": "normal",
+              "group": "Heap buffer (new int[3])"
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "Read both regions",
+          "detail": "x + data[1] = 10 + 99 = 109. The program prints 109.",
+          "cells": [
+            {
+              "name": "x",
+              "type": "int",
+              "value": "10",
+              "address": "0x7ffd4000",
+              "state": "active",
+              "group": "Stack"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55a010",
+              "address": "0x7ffd4008",
+              "state": "active",
+              "group": "Stack",
+              "pointsTo": "data[0]"
+            },
+            {
+              "name": "data[0]",
+              "type": "int",
+              "value": "1",
+              "address": "0x55a010",
+              "state": "normal",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[1]",
+              "type": "int",
+              "value": "99",
+              "address": "0x55a014",
+              "state": "active",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[2]",
+              "type": "int",
+              "value": "3",
+              "address": "0x55a018",
+              "state": "normal",
+              "group": "Heap buffer (new int[3])"
+            }
+          ],
+          "output": "109\n"
+        },
+        {
+          "line": 9,
+          "caption": "Release the heap buffer",
+          "detail": "delete[] ends the lifetime of all three heap ints. data still contains the old address, which is now dangling.",
+          "cells": [
+            {
+              "name": "x",
+              "type": "int",
+              "value": "10",
+              "address": "0x7ffd4000",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "0x55a010 (dangling)",
+              "address": "0x7ffd4008",
+              "state": "dangling",
+              "group": "Stack",
+              "pointsTo": "data[0]"
+            },
+            {
+              "name": "data[0]",
+              "type": "int",
+              "value": "released",
+              "address": "0x55a010",
+              "state": "freed",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[1]",
+              "type": "int",
+              "value": "released",
+              "address": "0x55a014",
+              "state": "freed",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[2]",
+              "type": "int",
+              "value": "released",
+              "address": "0x55a018",
+              "state": "freed",
+              "group": "Heap buffer (new int[3])"
+            }
+          ]
+        },
+        {
+          "line": 10,
+          "caption": "Forget the address",
+          "detail": "Setting data to nullptr removes the dangling pointer. x is still alive until main returns.",
+          "cells": [
+            {
+              "name": "x",
+              "type": "int",
+              "value": "10",
+              "address": "0x7ffd4000",
+              "state": "normal",
+              "group": "Stack"
+            },
+            {
+              "name": "data",
+              "type": "int*",
+              "value": "nullptr",
+              "address": "0x7ffd4008",
+              "state": "changed",
+              "group": "Stack"
+            },
+            {
+              "name": "data[0]",
+              "type": "int",
+              "value": "released",
+              "address": "0x55a010",
+              "state": "freed",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[1]",
+              "type": "int",
+              "value": "released",
+              "address": "0x55a014",
+              "state": "freed",
+              "group": "Heap buffer (new int[3])"
+            },
+            {
+              "name": "data[2]",
+              "type": "int",
+              "value": "released",
+              "address": "0x55a018",
+              "state": "freed",
+              "group": "Heap buffer (new int[3])"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-functions",
+      "title": "Function Calls and the Call Stack",
+      "kind": "callstack",
+      "description": "Nested function calls push frames onto the call stack and pop them when they return.",
+      "code": "#include <iostream>\n\nint add(int a, int b)\n{\n    return a + b;\n}\n\nint square(int x)\n{\n    return x * x;\n}\n\nint main()\n{\n    int r = square(add(2, 3));\n    std::cout << r << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 15,
+          "caption": "main starts",
+          "detail": "main's stack frame holds the local variable r, which is not initialised yet.",
+          "frames": [
+            {
+              "name": "main",
+              "state": "active",
+              "args": [],
+              "locals": [
+                {
+                  "name": "r",
+                  "value": "?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "line": 3,
+          "caption": "Call add(2, 3)",
+          "detail": "Arguments are evaluated before the call. add(2, 3) is needed before square can run, so a frame for add is pushed on top of main.",
+          "frames": [
+            {
+              "name": "main",
+              "state": "waiting",
+              "args": [],
+              "locals": [
+                {
+                  "name": "r",
+                  "value": "?"
+                }
+              ]
+            },
+            {
+              "name": "add",
+              "state": "active",
+              "args": [
+                {
+                  "name": "a",
+                  "value": "2"
+                },
+                {
+                  "name": "b",
+                  "value": "3"
+                }
+              ],
+              "locals": []
+            }
+          ]
+        },
+        {
+          "line": 5,
+          "caption": "add returns 5",
+          "detail": "a + b = 5. The frame for add is popped and the value 5 replaces the call expression in main.",
+          "frames": [
+            {
+              "name": "main",
+              "state": "waiting",
+              "args": [],
+              "locals": [
+                {
+                  "name": "r",
+                  "value": "?"
+                }
+              ]
+            },
+            {
+              "name": "add",
+              "state": "returning",
+              "args": [
+                {
+                  "name": "a",
+                  "value": "2"
+                },
+                {
+                  "name": "b",
+                  "value": "3"
+                }
+              ],
+              "locals": [],
+              "returns": "5"
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "Call square(5)",
+          "detail": "square is called with x = 5. A new frame for square is pushed; main is still waiting below it.",
+          "frames": [
+            {
+              "name": "main",
+              "state": "waiting",
+              "args": [],
+              "locals": [
+                {
+                  "name": "r",
+                  "value": "?"
+                }
+              ]
+            },
+            {
+              "name": "square",
+              "state": "active",
+              "args": [
+                {
+                  "name": "x",
+                  "value": "5"
+                }
+              ],
+              "locals": []
+            }
+          ]
+        },
+        {
+          "line": 10,
+          "caption": "square returns 25",
+          "detail": "x * x = 25. The frame for square is popped.",
+          "frames": [
+            {
+              "name": "main",
+              "state": "waiting",
+              "args": [],
+              "locals": [
+                {
+                  "name": "r",
+                  "value": "?"
+                }
+              ]
+            },
+            {
+              "name": "square",
+              "state": "returning",
+              "args": [
+                {
+                  "name": "x",
+                  "value": "5"
+                }
+              ],
+              "locals": [],
+              "returns": "25"
+            }
+          ]
+        },
+        {
+          "line": 15,
+          "caption": "Back in main",
+          "detail": "The result 25 is stored in r. Only main's frame remains on the stack.",
+          "frames": [
+            {
+              "name": "main",
+              "state": "active",
+              "args": [],
+              "locals": [
+                {
+                  "name": "r",
+                  "value": "25"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "line": 16,
+          "caption": "Print r",
+          "detail": "std::cout prints 25. Then main returns 0 and its frame is popped.",
+          "frames": [
+            {
+              "name": "main",
+              "state": "active",
+              "args": [],
+              "locals": [
+                {
+                  "name": "r",
+                  "value": "25"
+                }
+              ]
+            }
+          ],
+          "output": "25\n"
+        }
+      ]
+    },
+    {
+      "id": "demo-loops",
+      "title": "Tracing a for Loop",
+      "kind": "loop",
+      "description": "Follow the initialisation, condition test, body and increment of a for loop step by step.",
+      "code": "#include <iostream>\n\nint main()\n{\n    int total = 0;\n    for (int i = 1; i <= 4; ++i) {\n        total += i;\n    }\n    std::cout << \"total = \" << total << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 5,
+          "caption": "Initialise the accumulator",
+          "detail": "total starts at 0 before the loop begins.",
+          "vars": [
+            {
+              "name": "total",
+              "value": "0",
+              "state": "new"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "Initialise i and test the condition",
+          "detail": "i is set to 1. The condition 1 <= 4 is true, so the body runs.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "1",
+              "state": "new"
+            },
+            {
+              "name": "total",
+              "value": "0",
+              "state": "normal"
+            }
+          ],
+          "condition": "i <= 4  →  true (1 <= 4)"
+        },
+        {
+          "line": 7,
+          "caption": "Body: total += i",
+          "detail": "total = 0 + 1 = 1. Then control jumps back to the increment.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "1",
+              "state": "normal"
+            },
+            {
+              "name": "total",
+              "value": "1",
+              "state": "changed"
+            }
+          ],
+          "condition": "i <= 4  →  true"
+        },
+        {
+          "line": 6,
+          "caption": "Increment: ++i",
+          "detail": "i becomes 2. The condition is checked again: 2 <= 4 is true.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "2",
+              "state": "changed"
+            },
+            {
+              "name": "total",
+              "value": "1",
+              "state": "normal"
+            }
+          ],
+          "condition": "i <= 4  →  true (2 <= 4)"
+        },
+        {
+          "line": 7,
+          "caption": "Body: total += i",
+          "detail": "total = 1 + 2 = 3.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "2",
+              "state": "normal"
+            },
+            {
+              "name": "total",
+              "value": "3",
+              "state": "changed"
+            }
+          ],
+          "condition": "i <= 4  →  true"
+        },
+        {
+          "line": 6,
+          "caption": "Increment: ++i",
+          "detail": "i becomes 3. 3 <= 4 is true.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "3",
+              "state": "changed"
+            },
+            {
+              "name": "total",
+              "value": "3",
+              "state": "normal"
+            }
+          ],
+          "condition": "i <= 4  →  true (3 <= 4)"
+        },
+        {
+          "line": 7,
+          "caption": "Body: total += i",
+          "detail": "total = 3 + 3 = 6.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "3",
+              "state": "normal"
+            },
+            {
+              "name": "total",
+              "value": "6",
+              "state": "changed"
+            }
+          ],
+          "condition": "i <= 4  →  true"
+        },
+        {
+          "line": 6,
+          "caption": "Increment: ++i",
+          "detail": "i becomes 4. 4 <= 4 is true.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "4",
+              "state": "changed"
+            },
+            {
+              "name": "total",
+              "value": "6",
+              "state": "normal"
+            }
+          ],
+          "condition": "i <= 4  →  true (4 <= 4)"
+        },
+        {
+          "line": 7,
+          "caption": "Body: total += i",
+          "detail": "total = 6 + 4 = 10.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "4",
+              "state": "normal"
+            },
+            {
+              "name": "total",
+              "value": "10",
+              "state": "changed"
+            }
+          ],
+          "condition": "i <= 4  →  true"
+        },
+        {
+          "line": 6,
+          "caption": "Increment: ++i, condition fails",
+          "detail": "i becomes 5. Now 5 <= 4 is false, so the loop exits without running the body again.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "5",
+              "state": "changed"
+            },
+            {
+              "name": "total",
+              "value": "10",
+              "state": "normal"
+            }
+          ],
+          "condition": "i <= 4  →  false (5 <= 4)"
+        },
+        {
+          "line": 9,
+          "caption": "Print the result",
+          "detail": "The loop has finished; total holds 1 + 2 + 3 + 4 = 10.",
+          "vars": [
+            {
+              "name": "i",
+              "value": "5",
+              "state": "normal"
+            },
+            {
+              "name": "total",
+              "value": "10",
+              "state": "active"
+            }
+          ],
+          "condition": "loop finished",
+          "output": "total = 10\n"
+        }
+      ]
+    },
+    {
+      "id": "demo-classes",
+      "title": "Objects and Member Functions",
+      "kind": "cells",
+      "description": "Watch a constructor initialise an object's private fields and a const member function compute the area.",
+      "code": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height) : width_(width), height_(height) {}\n    int area() const { return width_ * height_; }\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    Rectangle rect(4, 5);\n    int result = rect.area();\n    std::cout << result << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 14,
+          "caption": "Construct the object rect",
+          "detail": "Rectangle rect(4, 5) creates one object containing two int fields. The constructor stores 4 in width_ and 5 in height_.",
+          "cells": [
+            {
+              "name": "width_",
+              "type": "int",
+              "value": "4",
+              "address": "0x7ffd5000",
+              "state": "new",
+              "group": "Object rect (Rectangle)"
+            },
+            {
+              "name": "height_",
+              "type": "int",
+              "value": "5",
+              "address": "0x7ffd5004",
+              "state": "new",
+              "group": "Object rect (Rectangle)"
+            }
+          ]
+        },
+        {
+          "line": 6,
+          "caption": "Execute rect.area()",
+          "detail": "area() is a const member function: it can read width_ and height_ but cannot modify the object. It multiplies 4 * 5.",
+          "cells": [
+            {
+              "name": "width_",
+              "type": "int",
+              "value": "4",
+              "address": "0x7ffd5000",
+              "state": "active",
+              "group": "Object rect (Rectangle)"
+            },
+            {
+              "name": "height_",
+              "type": "int",
+              "value": "5",
+              "address": "0x7ffd5004",
+              "state": "active",
+              "group": "Object rect (Rectangle)"
+            }
+          ]
+        },
+        {
+          "line": 15,
+          "caption": "Store the return value in result",
+          "detail": "The value 20 is copied into the local variable result.",
+          "cells": [
+            {
+              "name": "width_",
+              "type": "int",
+              "value": "4",
+              "address": "0x7ffd5000",
+              "state": "normal",
+              "group": "Object rect (Rectangle)"
+            },
+            {
+              "name": "height_",
+              "type": "int",
+              "value": "5",
+              "address": "0x7ffd5004",
+              "state": "normal",
+              "group": "Object rect (Rectangle)"
+            },
+            {
+              "name": "result",
+              "type": "int",
+              "value": "20",
+              "address": "0x7ffd5008",
+              "state": "new",
+              "group": "Local variables"
+            }
+          ]
+        },
+        {
+          "line": 16,
+          "caption": "Print result",
+          "detail": "std::cout prints 20. When main returns, result and then rect are destroyed automatically.",
+          "cells": [
+            {
+              "name": "width_",
+              "type": "int",
+              "value": "4",
+              "address": "0x7ffd5000",
+              "state": "normal",
+              "group": "Object rect (Rectangle)"
+            },
+            {
+              "name": "height_",
+              "type": "int",
+              "value": "5",
+              "address": "0x7ffd5004",
+              "state": "normal",
+              "group": "Object rect (Rectangle)"
+            },
+            {
+              "name": "result",
+              "type": "int",
+              "value": "20",
+              "address": "0x7ffd5008",
+              "state": "active",
+              "group": "Local variables"
+            }
+          ],
+          "output": "20\n"
+        }
+      ]
+    },
+    {
+      "id": "demo-bitwise",
+      "title": "Bit Flags and Masks",
+      "kind": "bits",
+      "description": "Set, clear and test individual bits of an 8-bit flag byte using OR, AND and shift masks.",
+      "code": "#include <bitset>\n#include <iostream>\n\nint main()\n{\n    unsigned char flags = 0b0000'1101;\n    flags |= (1u << 1);   // set bit 1\n    flags &= ~(1u << 2);  // clear bit 2\n    bool bit1 = (flags >> 1) & 1u;\n    std::cout << std::bitset<8>(flags) << ' ' << bit1 << '\\n';\n    return 0;\n}",
+      "steps": [
+        {
+          "line": 6,
+          "caption": "Start with a flags byte",
+          "detail": "0b00001101 = 13. Bits are numbered from 0 (rightmost) to 7 (leftmost); bits 3, 2 and 0 are set.",
+          "bits": [
+            {
+              "label": "flags",
+              "value": "00001101",
+              "changed": [
+                3,
+                2,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "line": 7,
+          "caption": "Set bit 1 with OR",
+          "detail": "flags |= (1u << 1) ORs with 00000010. Other bits keep their value and bit 1 becomes 1. 13 → 15.",
+          "bits": [
+            {
+              "label": "flags",
+              "value": "00001111",
+              "changed": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "line": 8,
+          "caption": "Clear bit 2 with AND + NOT",
+          "detail": "~(1u << 2) is the mask 11111011. ANDing clears bit 2 and keeps every other bit. 15 → 11.",
+          "bits": [
+            {
+              "label": "flags",
+              "value": "00001011",
+              "changed": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "line": 9,
+          "caption": "Test bit 1",
+          "detail": "flags >> 1 shifts 00001011 to 00000101. AND with 1 keeps only the lowest bit, giving 1 (true).",
+          "bits": [
+            {
+              "label": "flags",
+              "value": "00001011",
+              "changed": []
+            },
+            {
+              "label": "flags >> 1",
+              "value": "00000101",
+              "changed": [
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "line": 10,
+          "caption": "Print the results",
+          "detail": "std::bitset<8> shows the eight bits; bit1 prints as 1. Output: 00001011 1",
+          "bits": [
+            {
+              "label": "flags",
+              "value": "00001011",
+              "changed": []
+            },
+            {
+              "label": "bit1",
+              "value": "00000001",
+              "changed": [
+                0
+              ]
+            }
+          ],
+          "output": "00001011 1\n"
+        }
+      ]
+    }
+  ]
+}
