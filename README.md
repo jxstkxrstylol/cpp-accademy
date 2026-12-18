@@ -73,7 +73,7 @@ Both test drivers enable `QStandardPaths::setTestModeEnabled(true)` and write to
 Programs are compiled with `-std=c++23` and run only inside `bubblewrap`:
 
 - read-only `/usr`, `/lib`, `/lib64`, and `ld.so.cache`; private `/tmp`, `/proc`, `/dev`; no network (`--unshare-all --cap-drop ALL`)
-- only the job's temporary build directory is bind-mounted (`/work`)
+- the job's temporary build directory is the only writable bind mount (`/work`); `prlimit` is exposed at `/sandbox-tools/prlimit` as a read-only file
 - `prlimit` caps address space (256 MiB), CPU time (5 seconds), process count (64) and stack size (16 MiB)
 - stdout/stderr are capped (further output kills the job); compile, run and per-test timeouts are enforced
 - cancellation kills the running process and cleans up the temporary directory
