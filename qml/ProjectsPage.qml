@@ -108,7 +108,7 @@ Item {
                     font.weight: Font.DemiBold
                 }
                 Text {
-                    text: "Twelve guided builds that turn lessons into working programs, from guessing games to a freestanding kernel hello."
+                    text: "Thirteen guided builds that turn lessons into working programs, from a guessing game and array visualizer to a freestanding kernel hello."
                     color: Theme.textMuted
                     font.family: Theme.sans
                     font.pixelSize: 14

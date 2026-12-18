@@ -476,6 +476,17 @@
           ],
           "answer": 1,
           "why": "Signed overflow is undefined behaviour; unsigned arithmetic wraps modulo 2^N."
+        },
+        {
+          "q": "What is guaranteed when an unsigned integer wraps past zero?",
+          "options": [
+            "It is undefined behaviour",
+            "The result wraps around modulo 2^N",
+            "The program throws std::out_of_range",
+            "The compiler rejects the expression"
+          ],
+          "answer": 1,
+          "why": "Unsigned arithmetic is defined modulo 2^N; for example, unsigned zero minus one becomes the type's maximum value."
         }
       ],
       "summaryPoints": [

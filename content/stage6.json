@@ -528,7 +528,7 @@
       "practical": {
         "title": "Measure locality",
         "body": "<p>CPU caches reward sequential access.</p>",
-        "task": "In the Playground, time summation over a vector in order versus summing every 64th element first? Better: compare sums of vector<int> and a linked chain you write with std::list, both with 100,000 elements. Which feels faster?",
+        "task": "In the Playground, time summing 100,000 integers stored in a std::vector<int> against summing the same 100,000 numbers stored in a std::list<int>. Which feels faster?",
         "hint": "Use std::chrono::steady_clock to time both loops. You should find the contiguous vector faster due to cache locality and prefetching, even though both are O(n)."
       },
       "checks": [

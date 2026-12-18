@@ -538,8 +538,8 @@ Item {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: Content.lessonCount + " lessons across " + Content.stages.length + " stages  •  "
-                              + Content.exerciseCount + " exercises  •  " + Content.projects.length + " projects  •  "
+                        text: Content.lessonCount + " lessons across " + (Content.stages || []).length + " stages  •  "
+                              + Content.exerciseCount + " exercises  •  " + (Content.projects || []).length + " projects  •  "
                               + Content.demos.length + " demos  •  " + Content.memoryPrograms.length + " memory programs  •  "
                               + Content.examples.length + " playground examples"
                         color: Theme.textFaint

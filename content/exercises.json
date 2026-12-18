@@ -15,7 +15,8 @@
       ],
       "answerIndex": 1,
       "hints": [
-        "Think about what happens when you build a program, before you run it."
+        "Think about what happens when you build a program, before you run it.",
+        "One kind of language tool translates the whole program ahead of time into a standalone executable; the other executes it statement by statement."
       ],
       "explanation": "A compiler translates C++ source into object code; the linker then combines object files into an executable. Nothing interprets the program at runtime."
     },
@@ -123,6 +124,47 @@
       "explanation": "std::vector owns a dynamically allocated buffer, tracks its size and grows automatically when needed, unlike a raw array whose size is fixed."
     },
     {
+      "id": "ex-s2-4",
+      "stage": "stage2",
+      "title": "Sum from 1 to n",
+      "type": "code",
+      "difficulty": "easy",
+      "prompt": "Implement sumTo(n) so that it returns 1 + 2 + ... + n. For n = 0 it should return 0. Read n from input and print the result on its own line.",
+      "starter": "#include <iostream>\n\nint sumTo(int n)\n{\n    // TODO: return the sum of all integers from 1 through n\n    (void)n;\n    return 0;\n}\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::cout << sumTo(n) << '\\n';\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Five",
+          "input": "5\n",
+          "expected": "15\n",
+          "visible": true
+        },
+        {
+          "name": "One",
+          "input": "1\n",
+          "expected": "1\n",
+          "visible": true
+        },
+        {
+          "name": "Zero",
+          "input": "0\n",
+          "expected": "0\n",
+          "visible": false
+        },
+        {
+          "name": "One hundred",
+          "input": "100\n",
+          "expected": "5050\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "Use a loop with an accumulator, or the closed formula n * (n + 1) / 2.",
+        "A for (int i = 1; i <= n; ++i) loop works for n = 0 too because the body never runs."
+      ],
+      "solution": "#include <iostream>\n\nint sumTo(int n)\n{\n    int total = 0;\n    for (int i = 1; i <= n; ++i)\n        total += i;\n    return total;\n}\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::cout << sumTo(n) << '\\n';\n    return 0;\n}\n",
+      "explanation": "The loop adds each integer from 1 to n to an accumulator. Both the loop and the closed formula n * (n + 1) / 2 are valid."
+    },
+    {
       "id": "ex-s2-2",
       "stage": "stage2",
       "title": "Pass by value",
@@ -163,47 +205,6 @@
       ],
       "explanation": "With i <= values.size() the last iteration accesses values[values.size()], which is out of bounds and undefined behavior. The loop should use i < values.size().",
       "code": "#include <vector>\n\nint sumAll(const std::vector<int>& values)\n{\n    int total = 0;\n    for (std::size_t i = 0; i <= values.size(); ++i)\n        total += values[i];\n    return total;\n}"
-    },
-    {
-      "id": "ex-s2-4",
-      "stage": "stage2",
-      "title": "Sum from 1 to n",
-      "type": "code",
-      "difficulty": "easy",
-      "prompt": "Implement sumTo(n) so that it returns 1 + 2 + ... + n. For n = 0 it should return 0. Read n from input and print the result on its own line.",
-      "starter": "#include <iostream>\n\nint sumTo(int n)\n{\n    // TODO: return the sum of all integers from 1 through n\n    (void)n;\n    return 0;\n}\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::cout << sumTo(n) << '\\n';\n    return 0;\n}",
-      "tests": [
-        {
-          "name": "Five",
-          "input": "5\n",
-          "expected": "15\n",
-          "visible": true
-        },
-        {
-          "name": "One",
-          "input": "1\n",
-          "expected": "1\n",
-          "visible": true
-        },
-        {
-          "name": "Zero",
-          "input": "0\n",
-          "expected": "0\n",
-          "visible": false
-        },
-        {
-          "name": "One hundred",
-          "input": "100\n",
-          "expected": "5050\n",
-          "visible": false
-        }
-      ],
-      "hints": [
-        "Use a loop with an accumulator, or the closed formula n * (n + 1) / 2.",
-        "A for (int i = 1; i <= n; ++i) loop works for n = 0 too because the body never runs."
-      ],
-      "solution": "#include <iostream>\n\nint sumTo(int n)\n{\n    int total = 0;\n    for (int i = 1; i <= n; ++i)\n        total += i;\n    return total;\n}\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::cout << sumTo(n) << '\\n';\n    return 0;\n}\n",
-      "explanation": "The loop adds each integer from 1 to n to an accumulator. Both the loop and the closed formula n * (n + 1) / 2 are valid."
     },
     {
       "id": "ex-s3-1",
@@ -329,6 +330,47 @@
       "explanation": "Local objects are destroyed automatically at the end of their scope (normally, by return, or during stack unwinding after an exception), in the reverse order of construction."
     },
     {
+      "id": "ex-s4-4",
+      "stage": "stage4",
+      "title": "Rectangle class",
+      "type": "code",
+      "difficulty": "easy",
+      "prompt": "Complete the area() member function of the Rectangle class so that the program prints the rectangle's area. The constructor and private fields are already provided.",
+      "starter": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height)\n        : width_(width), height_(height) {}\n\n    int area() const\n    {\n        // TODO: return the rectangle's area\n        return 0;\n    }\n\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    int width = 0;\n    int height = 0;\n    std::cin >> width >> height;\n    const Rectangle rect(width, height);\n    std::cout << rect.area() << '\\n';\n    return 0;\n}",
+      "tests": [
+        {
+          "name": "Four by five",
+          "input": "4 5\n",
+          "expected": "20\n",
+          "visible": true
+        },
+        {
+          "name": "Seven by three",
+          "input": "7 3\n",
+          "expected": "21\n",
+          "visible": true
+        },
+        {
+          "name": "Unit square",
+          "input": "1 1\n",
+          "expected": "1\n",
+          "visible": false
+        },
+        {
+          "name": "Ten by ten",
+          "input": "10 10\n",
+          "expected": "100\n",
+          "visible": false
+        }
+      ],
+      "hints": [
+        "The fields width_ and height_ are already available inside area().",
+        "Multiplication of the two int fields produces an int."
+      ],
+      "solution": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height)\n        : width_(width), height_(height) {}\n\n    int area() const\n    {\n        return width_ * height_;\n    }\n\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    int width = 0;\n    int height = 0;\n    std::cin >> width >> height;\n    const Rectangle rect(width, height);\n    std::cout << rect.area() << '\\n';\n    return 0;\n}\n",
+      "explanation": "A const member function may read the object's fields but not modify them. Multiplying width_ by height_ returns the area."
+    },
+    {
       "id": "ex-s4-2",
       "stage": "stage4",
       "title": "Construction and destruction order",
@@ -371,45 +413,45 @@
       "code": "#include <iostream>\n\nstruct Base {\n    ~Base() { std::cout << \"Base destroyed\\n\"; }\n};\n\nstruct Derived : Base {\n    int* data = new int[100];\n    ~Derived() { delete[] data; std::cout << \"Derived destroyed\\n\"; }\n};\n\nint main()\n{\n    Base* p = new Derived();\n    delete p;\n    return 0;\n}"
     },
     {
-      "id": "ex-s4-4",
-      "stage": "stage4",
-      "title": "Rectangle class",
+      "id": "ex-s5-4",
+      "stage": "stage5",
+      "title": "Sort and accumulate",
       "type": "code",
       "difficulty": "easy",
-      "prompt": "Complete the area() member function of the Rectangle class so that the program prints the rectangle's area. The constructor and private fields are already provided.",
-      "starter": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height)\n        : width_(width), height_(height) {}\n\n    int area() const\n    {\n        // TODO: return the rectangle's area\n        return 0;\n    }\n\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    int width = 0;\n    int height = 0;\n    std::cin >> width >> height;\n    const Rectangle rect(width, height);\n    std::cout << rect.area() << '\\n';\n    return 0;\n}",
+      "prompt": "Read n integers into a vector, sort them in ascending order, print them on one line separated by single spaces, then print their sum on the next line. Use the STL (<algorithm>, <numeric>).",
+      "starter": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::vector<int> values(n > 0 ? n : 0);\n    for (int& value : values)\n        std::cin >> value;\n\n    // TODO: sort values, print them space-separated, then print their sum\n\n    return 0;\n}",
       "tests": [
         {
-          "name": "Four by five",
-          "input": "4 5\n",
-          "expected": "20\n",
+          "name": "Five values",
+          "input": "5\n4 1 5 2 3\n",
+          "expected": "1 2 3 4 5\n15\n",
           "visible": true
         },
         {
-          "name": "Seven by three",
-          "input": "7 3\n",
-          "expected": "21\n",
+          "name": "Already sorted with duplicates",
+          "input": "4\n1 1 2 9\n",
+          "expected": "1 1 2 9\n13\n",
           "visible": true
         },
         {
-          "name": "Unit square",
-          "input": "1 1\n",
-          "expected": "1\n",
+          "name": "Single negative value",
+          "input": "1\n-7\n",
+          "expected": "-7\n-7\n",
           "visible": false
         },
         {
-          "name": "Ten by ten",
-          "input": "10 10\n",
-          "expected": "100\n",
+          "name": "Descending input",
+          "input": "6\n90 70 50 40 30 10\n",
+          "expected": "10 30 40 50 70 90\n290\n",
           "visible": false
         }
       ],
       "hints": [
-        "The fields width_ and height_ are already available inside area().",
-        "Multiplication of the two int fields produces an int."
+        "std::sort(values.begin(), values.end()) sorts in ascending order.",
+        "std::accumulate(values.begin(), values.end(), 0) returns the sum of the elements."
       ],
-      "solution": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height)\n        : width_(width), height_(height) {}\n\n    int area() const\n    {\n        return width_ * height_;\n    }\n\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    int width = 0;\n    int height = 0;\n    std::cin >> width >> height;\n    const Rectangle rect(width, height);\n    std::cout << rect.area() << '\\n';\n    return 0;\n}\n",
-      "explanation": "A const member function may read the object's fields but not modify them. Multiplying width_ by height_ returns the area."
+      "solution": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::vector<int> values(n > 0 ? n : 0);\n    for (int& value : values)\n        std::cin >> value;\n\n    std::sort(values.begin(), values.end());\n    for (std::size_t i = 0; i < values.size(); ++i)\n        std::cout << values[i] << (i + 1 < values.size() ? ' ' : '\\n');\n    std::cout << std::accumulate(values.begin(), values.end(), 0) << '\\n';\n    return 0;\n}",
+      "explanation": "std::sort orders the range in place, and std::accumulate folds the elements into a single sum starting from 0. Range-based for with int& avoids copying while reading."
     },
     {
       "id": "ex-s5-1",
@@ -457,7 +499,7 @@
       "stage": "stage5",
       "title": "Erasing while iterating",
       "type": "bug",
-      "difficulty": "medium",
+      "difficulty": "hard",
       "prompt": "What is wrong with this attempt to remove all even numbers from a vector?",
       "options": [
         "Nothing is wrong: all even values are removed",
@@ -472,47 +514,6 @@
       ],
       "explanation": "erase() invalidates the iterator and shifts later elements left, so incrementing it afterwards skips an element and is undefined behavior. The erase-remove idiom or it = values.erase(it) (without ++it in that iteration) fixes it.",
       "code": "#include <vector>\n\nvoid removeEvens(std::vector<int>& values)\n{\n    for (auto it = values.begin(); it != values.end(); ++it) {\n        if (*it % 2 == 0)\n            values.erase(it);\n    }\n}"
-    },
-    {
-      "id": "ex-s5-4",
-      "stage": "stage5",
-      "title": "Sort and accumulate",
-      "type": "code",
-      "difficulty": "easy",
-      "prompt": "Read n integers into a vector, sort them in ascending order, print them on one line separated by single spaces, then print their sum on the next line. Use the STL (<algorithm>, <numeric>).",
-      "starter": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::vector<int> values(n > 0 ? n : 0);\n    for (int& value : values)\n        std::cin >> value;\n\n    // TODO: sort values, print them space-separated, then print their sum\n\n    return 0;\n}",
-      "tests": [
-        {
-          "name": "Five values",
-          "input": "5\n4 1 5 2 3\n",
-          "expected": "1 2 3 4 5\n15\n",
-          "visible": true
-        },
-        {
-          "name": "Already sorted with duplicates",
-          "input": "4\n1 1 2 9\n",
-          "expected": "1 1 2 9\n13\n",
-          "visible": true
-        },
-        {
-          "name": "Single negative value",
-          "input": "1\n-7\n",
-          "expected": "-7\n-7\n",
-          "visible": false
-        },
-        {
-          "name": "Descending input",
-          "input": "6\n90 70 50 40 30 10\n",
-          "expected": "10 30 40 50 70 90\n290\n",
-          "visible": false
-        }
-      ],
-      "hints": [
-        "std::sort(values.begin(), values.end()) sorts in ascending order.",
-        "std::accumulate(values.begin(), values.end(), 0) returns the sum of the elements."
-      ],
-      "solution": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main()\n{\n    int n = 0;\n    std::cin >> n;\n    std::vector<int> values(n > 0 ? n : 0);\n    for (int& value : values)\n        std::cin >> value;\n\n    std::sort(values.begin(), values.end());\n    for (std::size_t i = 0; i < values.size(); ++i)\n        std::cout << values[i] << (i + 1 < values.size() ? ' ' : '\\n');\n    std::cout << std::accumulate(values.begin(), values.end(), 0) << '\\n';\n    return 0;\n}",
-      "explanation": "std::sort orders the range in place, and std::accumulate folds the elements into a single sum starting from 0. Range-based for with int& avoids copying while reading."
     },
     {
       "id": "ex-s6-1",
@@ -556,32 +557,11 @@
       "code": "#include <iostream>\n\nint main()\n{\n    unsigned int x = 0b1010u;\n    x <<= 1;\n    x |= 1u;\n    std::cout << x;\n    return 0;\n}"
     },
     {
-      "id": "ex-s6-3",
-      "stage": "stage6",
-      "title": "Shifting too far",
-      "type": "bug",
-      "difficulty": "medium",
-      "prompt": "Why can this helper produce undefined behavior?",
-      "options": [
-        "The function should use || instead of |",
-        "Shifting a 32-bit int by 32 (or more) is undefined behavior; use 1u and reject bit >= 32",
-        "bit must be a floating-point number",
-        "The function should return bool instead of int"
-      ],
-      "answerIndex": 1,
-      "hints": [
-        "A 32-bit int has bit positions 0 to 31.",
-        "Shifting by the width of the type or more is undefined for both signed and unsigned integers."
-      ],
-      "explanation": "The shift count must be less than the width of the promoted left operand. bit = 32 shifts a 32-bit int by 32, which is undefined behavior; 1 << 31 is also risky for signed int. Use 1u and mask or validate the bit index (0-31), e.g. value | (1u << bit) with bit < 32u.",
-      "code": "int setBit(int value, int bit)\n{\n    return value | (1 << bit);\n}\n\nint main()\n{\n    int value = 0;\n    value = setBit(value, 31);\n    value = setBit(value, 32);\n    return value;\n}"
-    },
-    {
       "id": "ex-s6-4",
       "stage": "stage6",
       "title": "Count set bits",
       "type": "code",
-      "difficulty": "easy",
+      "difficulty": "medium",
       "prompt": "Read an unsigned integer and print how many 1 bits its binary representation contains. You may use a loop or C++23 std::popcount.",
       "starter": "#include <iostream>\n\nint countSetBits(unsigned int value)\n{\n    int count = 0;\n    // TODO: count the 1 bits in value\n    (void)value;\n    return count;\n}\n\nint main()\n{\n    unsigned int value = 0;\n    std::cin >> value;\n    std::cout << countSetBits(value) << '\\n';\n    return 0;\n}",
       "tests": [
@@ -622,6 +602,27 @@
       ],
       "solution": "#include <iostream>\n\nint countSetBits(unsigned int value)\n{\n    int count = 0;\n    while (value != 0) {\n        count += static_cast<int>(value & 1u);\n        value >>= 1u;\n    }\n    return count;\n}\n\nint main()\n{\n    unsigned int value = 0;\n    std::cin >> value;\n    std::cout << countSetBits(value) << '\\n';\n    return 0;\n}\n",
       "explanation": "Each iteration checks the lowest bit and shifts the value right. In C++23 you can simply return std::popcount(value) from <bit>; the loop version shows what the hardware instruction does."
+    },
+    {
+      "id": "ex-s6-3",
+      "stage": "stage6",
+      "title": "Shifting too far",
+      "type": "bug",
+      "difficulty": "hard",
+      "prompt": "Why can this helper produce undefined behavior?",
+      "options": [
+        "The function should use || instead of |",
+        "Shifting a 32-bit int by 32 (or more) is undefined behavior; use 1u and reject bit >= 32",
+        "bit must be a floating-point number",
+        "The function should return bool instead of int"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "A 32-bit int has bit positions 0 to 31.",
+        "Shifting by the width of the type or more is undefined for both signed and unsigned integers."
+      ],
+      "explanation": "The shift count must be less than the width of the promoted left operand. bit = 32 shifts a 32-bit int by 32, which is undefined behavior; 1 << 31 is also risky for signed int. Use 1u and mask or validate the bit index (0-31), e.g. value | (1u << bit) with bit < 32u.",
+      "code": "int setBit(int value, int bit)\n{\n    return value | (1 << bit);\n}\n\nint main()\n{\n    int value = 0;\n    value = setBit(value, 31);\n    value = setBit(value, 32);\n    return value;\n}"
     },
     {
       "id": "ex-s7-1",
@@ -690,7 +691,7 @@
       "stage": "stage7",
       "title": "First free frame in a bitmap",
       "type": "code",
-      "difficulty": "medium",
+      "difficulty": "hard",
       "prompt": "Implement firstFreeFrame(bitmap, words, frameCount). Each bit in bitmap represents one physical frame: 1 means used, 0 means free. Scan from the lowest bit to the highest and return the index of the first zero bit whose index is less than frameCount. If no such frame exists, return frameCount.",
       "starter": "#include <iostream>\n\nlong long firstFreeFrame(const unsigned long long *bitmap, int words, long long frameCount)\n{\n    // TODO: scan words from low to high and return the index of the first\n    // zero bit below frameCount, or frameCount if every frame is used.\n    (void)bitmap;\n    (void)words;\n    return frameCount;\n}\n\nint main()\n{\n    int words = 0;\n    std::cin >> words;\n    unsigned long long *bitmap = new unsigned long long[words > 0 ? words : 1]{};\n    for (int i = 0; i < words; ++i)\n        std::cin >> bitmap[i];\n    long long frameCount = 0;\n    std::cin >> frameCount;\n\n    std::cout << firstFreeFrame(bitmap, words, frameCount) << '\\n';\n    delete[] bitmap;\n    return 0;\n}",
       "tests": [

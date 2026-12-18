@@ -9,6 +9,24 @@ Item {
     property var app
     property int statsVersion: 0
     property var heatmap: []
+    readonly property var currentStage: {
+        var tick = root.statsVersion
+        if (tick < 0)
+            return ({})
+        var list = Content.allLessons || []
+        for (var i = 0; i < list.length; ++i) {
+            if (!Progress.isLessonComplete(list[i].id))
+                return Content.stage(list[i].stageId || "") || ({})
+        }
+        return ({})
+    }
+
+    function currentStageLabel() {
+        var stage = root.currentStage
+        if (!stage || stage.id === undefined)
+            return ""
+        return "Current stage: " + (stage.number !== undefined ? stage.number + " — " : "") + (stage.title || "")
+    }
 
     function refresh() {
         heatmap = Progress.activityHeatmap(84)
@@ -49,8 +67,9 @@ Item {
 
     function activeDayCount() {
         var count = 0
-        for (var i = 0; i < root.heatmap.length; ++i) {
-            if ((root.heatmap[i].count || 0) > 0)
+        var days = root.heatmap || []
+        for (var i = 0; i < days.length; ++i) {
+            if ((days[i].count || 0) > 0)
                 ++count
         }
         return count
@@ -198,7 +217,7 @@ Item {
                 StatCard {
                     Layout.fillWidth: true
                     label: "Projects finished"
-                    value: Progress.projectsCompleted + " / " + Content.projects.length
+                    value: Progress.projectsCompleted + " / " + (Content.projects || []).length
                     hint: "From small games to kernel prep"
                     tone: Theme.warning
                 }
@@ -223,12 +242,28 @@ Item {
                     anchors.fill: parent
                     spacing: 10
 
-                    Text {
-                        text: "Stage progress"
-                        color: Theme.text
-                        font.family: Theme.sans
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Text {
+                            text: "Stage progress"
+                            color: Theme.text
+                            font.family: Theme.sans
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                        }
+                        Item { Layout.fillWidth: true }
+                        Badge {
+                            objectName: "progressCurrentStageBadge"
+                            visible: root.currentStage && root.currentStage.id !== undefined
+                            text: root.currentStageLabel()
+                            tone: root.currentStage && root.currentStage.color ? root.currentStage.color : Theme.accent
+                        }
+                        Badge {
+                            visible: !(root.currentStage && root.currentStage.id !== undefined)
+                            text: "All stages complete"
+                            tone: Theme.success
+                        }
                     }
 
                     Repeater {
@@ -392,7 +427,7 @@ Item {
                     }
 
                     Text {
-                        visible: Progress.recentActivity.length === 0
+                        visible: (Progress.recentActivity || []).length === 0
                         Layout.fillWidth: true
                         text: "No activity recorded yet."
                         color: Theme.textFaint

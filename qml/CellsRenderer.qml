@@ -112,7 +112,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.cells.length === 1 ? "1 object" : modelData.cells.length + " objects"
+                            text: (modelData.cells || []).length === 1 ? "1 object" : (modelData.cells || []).length + " objects"
                             color: Theme.textFaint
                             font.family: Theme.sans
                             font.pixelSize: 10

@@ -10,6 +10,9 @@ Item {
     property var compilerModel: []
     property int compilerIndex: -1
     property string lastMode: "run"
+    property string baselineCode: ""
+    property string baselineTitle: "hello.cpp"
+    property string baselineStdin: ""
 
     function defaultCode() {
         return [
@@ -82,11 +85,30 @@ Item {
             Compiler.cancel()
     }
 
+    function setBaseline(code, title, input) {
+        baselineCode = code || ""
+        baselineTitle = title && title.length > 0 ? title : "hello.cpp"
+        baselineStdin = input || ""
+    }
+
+    function resetCode() {
+        if (Compiler.busy)
+            Compiler.cancel()
+        codeEditor.text = baselineCode.length > 0 ? baselineCode : defaultCode()
+        titleField.text = baselineTitle.length > 0 ? baselineTitle : "hello.cpp"
+        stdinField.text = baselineStdin
+        saveTimer.restart()
+        if (root.app)
+            root.app.showToast("Code reset.", "info")
+    }
+
     function loadCode(code, title, autoRun) {
         if (code === undefined || code === null)
             return
         codeEditor.text = code
         titleField.text = title || ""
+        stdinField.text = ""
+        setBaseline(code, title || "program.cpp", "")
         saveTimer.restart()
         if (autoRun === true) {
             if (!Compiler.sandboxAvailable) {
@@ -192,6 +214,9 @@ Item {
     Component.onCompleted: {
         buildExampleModel()
         refreshCompilerModel()
+        baselineCode = defaultCode()
+        baselineTitle = "hello.cpp"
+        baselineStdin = ""
         if (AppSettings.lastCode.length > 0) {
             codeEditor.text = AppSettings.lastCode
             titleField.text = AppSettings.lastCodeTitle.length > 0 ? AppSettings.lastCodeTitle : "Untitled"
@@ -248,6 +273,7 @@ Item {
                     codeEditor.text = e.code
                     titleField.text = e.title
                     stdinField.text = e.stdin
+                    root.setBaseline(e.code, e.title, e.stdin)
                     currentIndex = index
                     saveTimer.restart()
                 }
@@ -268,6 +294,11 @@ Item {
                 text: "Compile"
                 enabled: Compiler.ready && !Compiler.busy && Compiler.cpp23Supported
                 onClicked: root.compileOnly()
+            }
+            AppButton {
+                text: "Reset code"
+                variant: "ghost"
+                onClicked: root.resetCode()
             }
             AppButton {
                 visible: Compiler.busy
@@ -434,6 +465,7 @@ Item {
 
                     SyntaxEditor {
                         id: codeEditor
+                        objectName: "playgroundEditor"
                         anchors.fill: parent
                         anchors.margins: 4
                         highlightLine: 0
@@ -543,7 +575,7 @@ Item {
                     }
 
                     Text {
-                        visible: Progress.snippets.length === 0
+                        visible: (Progress.snippets || []).length === 0
                         Layout.fillWidth: true
                         text: "No saved snippets yet. Click Save to keep the current program."
                         color: Theme.textFaint
@@ -601,10 +633,13 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
+                                    var snippetTitle = modelData.title || "Untitled snippet"
                                     codeEditor.text = modelData.code || ""
-                                    titleField.text = modelData.title || ""
+                                    titleField.text = snippetTitle
+                                    stdinField.text = ""
+                                    root.setBaseline(modelData.code || "", snippetTitle, "")
                                     saveTimer.restart()
-                                    root.app.showToast("Loaded snippet: " + (modelData.title || "Untitled"), "info")
+                                    root.app.showToast("Loaded snippet: " + snippetTitle, "info")
                                 }
                             }
 

@@ -115,6 +115,13 @@ Item {
         applyStep()
     }
 
+    function setPlaybackSpeed(speed) {
+        var parsed = Number(speed)
+        if (isNaN(parsed))
+            return
+        AppSettings.animationSpeed = Math.max(0.5, Math.min(3.0, parsed))
+    }
+
     function vizHeight() {
         if (root.currentKind === "cells") return cellsViz.implicitHeight
         if (root.currentKind === "callstack") return framesViz.implicitHeight
@@ -274,7 +281,7 @@ Item {
                     }
 
                     Text {
-                        visible: root.items.length === 0
+                        visible: (root.items || []).length === 0
                         Layout.fillWidth: true
                         text: "No visualisations available."
                         color: Theme.textFaint
@@ -467,6 +474,43 @@ Item {
                                 wrapMode: Text.WrapAnywhere
                             }
                         }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        text: "Playback speed"
+                        color: Theme.textFaint
+                        font.family: Theme.sans
+                        font.pixelSize: 12
+                    }
+                    Slider {
+                        id: speedSlider
+                        objectName: "visualSpeedSlider"
+                        Layout.preferredWidth: 150
+                        from: 0.5
+                        to: 3.0
+                        stepSize: 0.25
+                        snapMode: Slider.SnapAlways
+                        value: AppSettings.animationSpeed
+                        onMoved: root.setPlaybackSpeed(value)
+                    }
+                    Text {
+                        text: AppSettings.animationSpeed.toFixed(2) + "×"
+                        color: Theme.text
+                        font.family: Theme.mono
+                        font.pixelSize: 12
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: "One step every "
+                              + Math.max(250, Math.round(1600 / AppSettings.animationSpeed)) + " ms"
+                        color: Theme.textFaint
+                        font.family: Theme.sans
+                        font.pixelSize: 12
                     }
                 }
 

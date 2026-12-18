@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 #include "core/CompilerService.h"
 #include "core/ContentRepository.h"
 #include "core/EditorSupport.h"
@@ -20,6 +21,7 @@
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QXmlStreamReader>
 
 #include <cstdio>
 #include <functional>
@@ -197,6 +199,66 @@ bool compileCode(CompilerService &compiler, const QString &code, bool &success, 
                          [&](bool ok) { success = ok; }, timeoutMs);
 }
 
+void testIcons()
+{
+    const QStringList names = {
+        QStringLiteral("courses"), QStringLiteral("dashboard"), QStringLiteral("exercises"),
+        QStringLiteral("logo"), QStringLiteral("playground"), QStringLiteral("progress"),
+        QStringLiteral("projects"), QStringLiteral("settings"), QStringLiteral("visual")
+    };
+    CHECK_INT(names.size(), 9);
+    const QSet<QString> shapeNames = {
+        QStringLiteral("path"), QStringLiteral("rect"), QStringLiteral("circle"),
+        QStringLiteral("ellipse"), QStringLiteral("line"), QStringLiteral("polyline"),
+        QStringLiteral("polygon")
+    };
+    for (const QString &name : names) {
+        const QString path = QStringLiteral(":/assets/icons/%1.svg").arg(name);
+        QFile file(path);
+        const bool opened = file.open(QIODevice::ReadOnly);
+        CHECK_TRUE(opened);
+        if (!opened) {
+            std::fprintf(stderr, "  missing SVG resource: %s\n", qPrintable(path));
+            continue;
+        }
+        QXmlStreamReader xml(&file);
+        QString rootName;
+        QXmlStreamAttributes rootAttrs;
+        bool hasShape = false;
+        bool strayText = false;
+        while (!xml.atEnd()) {
+            xml.readNext();
+            if (xml.isStartElement()) {
+                const QString element = xml.name().toString();
+                if (rootName.isEmpty()) {
+                    rootName = element;
+                    rootAttrs = xml.attributes();
+                } else if (shapeNames.contains(element)) {
+                    hasShape = true;
+                }
+            } else if (xml.isCharacters() && !xml.isWhitespace()) {
+                strayText = true;
+            }
+        }
+        CHECK_TRUE(!xml.hasError());
+        if (xml.hasError())
+            std::fprintf(stderr, "  SVG parse error in %s: %s\n", qPrintable(name), qPrintable(xml.errorString()));
+        CHECK_STR(rootName, QStringLiteral("svg"));
+        CHECK_TRUE(hasShape);
+        CHECK_TRUE(!strayText);
+        if (name == QStringLiteral("logo")) {
+            CHECK_STR(rootAttrs.value(QStringLiteral("viewBox")).toString(), QStringLiteral("0 0 48 48"));
+        } else {
+            CHECK_STR(rootAttrs.value(QStringLiteral("viewBox")).toString(), QStringLiteral("0 0 24 24"));
+            CHECK_STR(rootAttrs.value(QStringLiteral("fill")).toString(), QStringLiteral("none"));
+            CHECK_STR(rootAttrs.value(QStringLiteral("stroke")).toString(), QStringLiteral("#E8ECF5"));
+            CHECK_TRUE(!rootAttrs.value(QStringLiteral("stroke-width")).toString().isEmpty());
+            CHECK_TRUE(!rootAttrs.value(QStringLiteral("stroke-linecap")).toString().isEmpty());
+            CHECK_TRUE(!rootAttrs.value(QStringLiteral("stroke-linejoin")).toString().isEmpty());
+        }
+    }
+}
+
 void testContent(CompilerService &compiler)
 {
     ContentRepository content;
@@ -211,7 +273,7 @@ void testContent(CompilerService &compiler)
     CHECK_INT(content.exerciseCount(), 28);
     CHECK_INT(content.demos().size(), 8);
     CHECK_INT(content.memoryPrograms().size(), 4);
-    CHECK_INT(content.projects().size(), 12);
+    CHECK_INT(content.projects().size(), 13);
     CHECK_INT(content.examples().size(), 10);
 
     QSet<QString> lessonIds;
@@ -275,7 +337,7 @@ void testContent(CompilerService &compiler)
             CHECK_TRUE(!practical.value(QStringLiteral("task")).toString().isEmpty());
             CHECK_TRUE(!practical.value(QStringLiteral("hint")).toString().isEmpty());
             const QVariantList checks = lesson.value(QStringLiteral("checks")).toList();
-            CHECK_TRUE(checks.size() >= 1);
+            CHECK_TRUE(checks.size() >= 2);
             for (const QVariant &checkValue : checks) {
                 const QVariantMap check = checkValue.toMap();
                 const QVariantList options = check.value(QStringLiteral("options")).toList();
@@ -309,17 +371,28 @@ void testContent(CompilerService &compiler)
     const QSet<QString> validTypes = {
         QStringLiteral("mcq"), QStringLiteral("predict"), QStringLiteral("bug"), QStringLiteral("code")
     };
+    const QHash<QString, int> difficultyRanks = {
+        {QStringLiteral("easy"), 0}, {QStringLiteral("medium"), 1}, {QStringLiteral("hard"), 2}
+    };
+    QHash<QString, int> lastDifficultyRank;
     for (const QVariant &exerciseValue : exercises) {
         const QVariantMap exercise = exerciseValue.toMap();
         const QString id = exercise.value(QStringLiteral("id")).toString();
         CHECK_TRUE(!id.isEmpty());
         CHECK_TRUE(!exerciseIds.contains(id));
         exerciseIds.insert(id);
-        CHECK_TRUE(stageIds.contains(exercise.value(QStringLiteral("stage")).toString()));
+        const QString exerciseStage = exercise.value(QStringLiteral("stage")).toString();
+        CHECK_TRUE(stageIds.contains(exerciseStage));
+        const QString difficulty = exercise.value(QStringLiteral("difficulty")).toString();
+        CHECK_TRUE(difficultyRanks.contains(difficulty));
+        const int difficultyRank = difficultyRanks.value(difficulty, -1);
+        if (lastDifficultyRank.contains(exerciseStage))
+            CHECK_TRUE(difficultyRank >= lastDifficultyRank.value(exerciseStage));
+        lastDifficultyRank.insert(exerciseStage, difficultyRank);
         CHECK_TRUE(validTypes.contains(exercise.value(QStringLiteral("type")).toString()));
         CHECK_TRUE(!exercise.value(QStringLiteral("title")).toString().isEmpty());
         CHECK_TRUE(!exercise.value(QStringLiteral("prompt")).toString().isEmpty());
-        CHECK_TRUE(exercise.value(QStringLiteral("hints")).toList().size() >= 1);
+        CHECK_TRUE(exercise.value(QStringLiteral("hints")).toList().size() >= 2);
         CHECK_TRUE(!exercise.value(QStringLiteral("explanation")).toString().isEmpty());
         const QString type = exercise.value(QStringLiteral("type")).toString();
         if (type == QStringLiteral("code")) {
@@ -343,6 +416,11 @@ void testContent(CompilerService &compiler)
         }
         CHECK_TRUE(!content.exercise(id).isEmpty());
     }
+    CHECK_STR(exercises.first().toMap().value(QStringLiteral("id")).toString(), QStringLiteral("ex-s1-1"));
+    CHECK_STR(exercises.first().toMap().value(QStringLiteral("difficulty")).toString(), QStringLiteral("easy"));
+    CHECK_STR(exercises.last().toMap().value(QStringLiteral("id")).toString(), QStringLiteral("ex-s7-4"));
+    CHECK_STR(exercises.last().toMap().value(QStringLiteral("difficulty")).toString(), QStringLiteral("hard"));
+    CHECK_INT(lastDifficultyRank.size(), 7);
 
     QHash<QString, int> typeCounts;
     QHash<QString, int> stageExerciseCounts;
@@ -356,17 +434,27 @@ void testContent(CompilerService &compiler)
     for (const QVariant &stageValue : stages)
         CHECK_INT(stageExerciseCounts.value(stageValue.toMap().value(QStringLiteral("id")).toString()), 4);
 
-    const QSet<QString> validLevels = {
-        QStringLiteral("Beginner"), QStringLiteral("Intermediate"), QStringLiteral("Advanced")
+    const QHash<QString, int> levelRanks = {
+        {QStringLiteral("Beginner"), 0}, {QStringLiteral("Intermediate"), 1}, {QStringLiteral("Advanced"), 2}
     };
+    int previousLevelRank = -1;
+    int previousStageRank = 0;
     for (const QVariant &projectValue : content.projects()) {
         const QVariantMap project = projectValue.toMap();
         const QString id = project.value(QStringLiteral("id")).toString();
         CHECK_TRUE(!id.isEmpty());
         CHECK_TRUE(!projectIds.contains(id));
         projectIds.insert(id);
-        CHECK_TRUE(validLevels.contains(project.value(QStringLiteral("level")).toString()));
-        CHECK_TRUE(stageIds.contains(project.value(QStringLiteral("stage")).toString()));
+        const QString level = project.value(QStringLiteral("level")).toString();
+        CHECK_TRUE(levelRanks.contains(level));
+        const int levelRank = levelRanks.value(level, -1);
+        CHECK_TRUE(levelRank >= previousLevelRank);
+        previousLevelRank = levelRank;
+        const QString projectStage = project.value(QStringLiteral("stage")).toString();
+        CHECK_TRUE(stageIds.contains(projectStage));
+        const int projectStageRank = projectStage.mid(5).toInt();
+        CHECK_TRUE(projectStageRank >= previousStageRank);
+        previousStageRank = projectStageRank;
         CHECK_TRUE(!project.value(QStringLiteral("title")).toString().isEmpty());
         CHECK_TRUE(!project.value(QStringLiteral("estimatedTime")).toString().isEmpty());
         CHECK_TRUE(!project.value(QStringLiteral("summary")).toString().isEmpty());
@@ -384,6 +472,11 @@ void testContent(CompilerService &compiler)
         }
         CHECK_TRUE(!content.project(id).isEmpty());
     }
+    const QVariantMap arrayVisualizer = content.project(QStringLiteral("proj-array-visualizer"));
+    CHECK_STR(arrayVisualizer.value(QStringLiteral("title")).toString(), QStringLiteral("Array Visualizer"));
+    CHECK_STR(arrayVisualizer.value(QStringLiteral("stage")).toString(), QStringLiteral("stage2"));
+    CHECK_TRUE(arrayVisualizer.value(QStringLiteral("lessons")).toList().contains(QStringLiteral("s2-l4")));
+    CHECK_INT(projectIds.size(), 13);
 
     for (const QVariant &exampleValue : content.examples()) {
         const QVariantMap example = exampleValue.toMap();
@@ -412,6 +505,12 @@ void testContent(CompilerService &compiler)
         CHECK_TRUE(!demo.value(QStringLiteral("description")).toString().isEmpty());
         validateSteps(demo, kind);
     }
+    const QVariantMap classesDemo = content.demo(QStringLiteral("demo-classes"));
+    CHECK_TRUE(classesDemo.value(QStringLiteral("code")).toString().contains(QStringLiteral("~Rectangle()")));
+    const QVariantList classSteps = classesDemo.value(QStringLiteral("steps")).toList();
+    CHECK_INT(classSteps.size(), 5);
+    CHECK_TRUE(classSteps.last().toMap().value(QStringLiteral("output")).toString()
+                   .contains(QStringLiteral("Rectangle destroyed")));
 
     QSet<QString> memoryIds;
     for (const QVariant &programValue : content.memoryPrograms()) {
@@ -454,20 +553,26 @@ void testContent(CompilerService &compiler)
             }
         };
 
+        int runnableLessons = 0;
+        int nonRunnableCppLessons = 0;
         for (const QVariant &stageValue : stages) {
             const QVariantList lessons = stageValue.toMap().value(QStringLiteral("lessons")).toList();
-            bool checkedOne = false;
             for (const QVariant &lessonValue : lessons) {
-                const QVariantMap code = lessonValue.toMap().value(QStringLiteral("code")).toMap();
+                const QVariantMap lesson = lessonValue.toMap();
+                const QVariantMap code = lesson.value(QStringLiteral("code")).toMap();
+                const QString source = code.value(QStringLiteral("source")).toString();
+                const QString label = lesson.value(QStringLiteral("id")).toString();
                 if (code.value(QStringLiteral("runnable")).toBool()) {
-                    syntaxOnly(code.value(QStringLiteral("source")).toString(),
-                               lessonValue.toMap().value(QStringLiteral("id")).toString());
-                    checkedOne = true;
-                    break;
+                    syntaxOnly(source, label);
+                    ++runnableLessons;
+                } else if (code.value(QStringLiteral("title")).toString().endsWith(QStringLiteral(".cpp"))) {
+                    syntaxOnly(source, QStringLiteral("non-runnable ") + label);
+                    ++nonRunnableCppLessons;
                 }
             }
-            CHECK_TRUE(checkedOne);
         }
+        CHECK_INT(runnableLessons, 52);
+        CHECK_INT(nonRunnableCppLessons, 5);
         for (const QVariant &exampleValue : content.examples()) {
             const QVariantMap example = exampleValue.toMap();
             syntaxOnly(example.value(QStringLiteral("code")).toString(),
@@ -492,6 +597,19 @@ void testContent(CompilerService &compiler)
         }
     } else {
         std::fprintf(stderr, "SKIP syntax compilation checks: no verified C++23 compiler\n");
+    }
+
+    if (compiler.ready() && compiler.cpp23Supported() && !compiler.compilerPath().isEmpty()
+        && compiler.sandboxAvailable()) {
+        const QVariantMap syscallCode = content.lesson(QStringLiteral("s7-l5")).value(QStringLiteral("code")).toMap();
+        bool ok = false;
+        CHECK_TRUE(startAndAwait(&compiler, &CompilerService::runFinished,
+                                 [&] { compiler.run(syscallCode.value(QStringLiteral("source")).toString(), QString()); },
+                                 [&](bool passed) { ok = passed; }, 30000));
+        CHECK_TRUE(ok);
+        CHECK_TRUE(compiler.programOutput().contains(QStringLiteral("exit(0)")));
+        CHECK_TRUE(compiler.programOutput().contains(QStringLiteral("returned 1024")));
+        CHECK_TRUE(!compiler.programOutput().contains(QStringLiteral("-ENOSYS")));
     }
 }
 
@@ -862,6 +980,7 @@ int main(int argc, char **argv)
     testCompiler(compiler);
     testExerciseSolutions(compiler);
     testEditorSupport();
+    testIcons();
 
     if (gFailures == 0) {
         std::fprintf(stderr, "ALL TESTS PASSED (%d checks)\n", gChecks);

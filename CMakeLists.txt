@@ -46,6 +46,7 @@ qt_add_qml_module(cpp-academy
     QML_FILES ${QML_FILES}
 )
 target_link_libraries(cpp-academy PRIVATE academy_core Qt6::Quick Qt6::QuickControls2)
+target_compile_options(cpp-academy PRIVATE -Wall -Wextra -Wpedantic)
 
 file(GLOB CONTENT_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/content/*.json")
 file(GLOB ICON_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/*.svg")

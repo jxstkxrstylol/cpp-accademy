@@ -8,6 +8,19 @@ Item {
     property var app
     property int statsVersion: 0
     property var nextLesson: ({})
+    readonly property var currentStage: {
+        var lesson = root.nextLesson
+        if (lesson && lesson.id !== undefined && lesson.stageId !== undefined)
+            return Content.stage(lesson.stageId) || ({})
+        return ({})
+    }
+
+    function currentStageLabel() {
+        var stage = root.currentStage
+        if (!stage || stage.id === undefined)
+            return ""
+        return "Current stage: " + (stage.number !== undefined ? stage.number + " — " : "") + (stage.title || "")
+    }
 
     function refreshNext() {
         var tick = root.statsVersion
@@ -97,7 +110,7 @@ Item {
                 Layout.fillWidth: true
                 label: "Lessons completed"
                 value: Progress.lessonsCompleted + " / " + Content.lessonCount
-                hint: (Content.stages.length) + " stages from basics to OS prep"
+                hint: ((Content.stages || []).length) + " stages from basics to OS prep"
                 tone: Theme.accent
             }
             StatCard {
@@ -110,7 +123,7 @@ Item {
             StatCard {
                 Layout.fillWidth: true
                 label: "Projects finished"
-                value: Progress.projectsCompleted + " / " + Content.projects.length
+                value: Progress.projectsCompleted + " / " + (Content.projects || []).length
                 hint: "Hands-on builds to cement each stage"
                 tone: Theme.warning
             }
@@ -143,9 +156,18 @@ Item {
                         anchors.fill: parent
                         spacing: 8
 
-                        Badge {
-                            text: root.nextLesson && root.nextLesson.id !== undefined ? "Continue learning" : "Course complete"
-                            tone: Theme.accent
+                        RowLayout {
+                            spacing: 7
+                            Badge {
+                                text: root.nextLesson && root.nextLesson.id !== undefined ? "Continue learning" : "Course complete"
+                                tone: Theme.accent
+                            }
+                            Badge {
+                                objectName: "dashboardCurrentStageBadge"
+                                visible: root.currentStage && root.currentStage.id !== undefined
+                                text: root.currentStageLabel()
+                                tone: root.currentStage && root.currentStage.color ? root.currentStage.color : Theme.info
+                            }
                         }
                         Text {
                             Layout.fillWidth: true
@@ -314,7 +336,7 @@ Item {
                     }
 
                     Text {
-                        visible: Progress.recentActivity.length === 0
+                        visible: (Progress.recentActivity || []).length === 0
                         Layout.fillWidth: true
                         text: "Nothing yet. Complete a lesson, pass a knowledge check or solve an exercise and it will show up here."
                         color: Theme.textFaint

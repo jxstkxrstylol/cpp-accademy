@@ -1471,11 +1471,11 @@
       "id": "demo-classes",
       "title": "Objects and Member Functions",
       "kind": "cells",
-      "description": "Watch a constructor initialise an object's private fields and a const member function compute the area.",
-      "code": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height) : width_(width), height_(height) {}\n    int area() const { return width_ * height_; }\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    Rectangle rect(4, 5);\n    int result = rect.area();\n    std::cout << result << '\\n';\n    return 0;\n}",
+      "description": "Watch a constructor initialise an object's private fields, a const member function compute the area, and the destructor run at scope exit.",
+      "code": "#include <iostream>\n\nclass Rectangle {\npublic:\n    Rectangle(int width, int height) : width_(width), height_(height) {}\n    ~Rectangle() { std::cout << \"Rectangle destroyed\\n\"; }\n    int area() const { return width_ * height_; }\nprivate:\n    int width_;\n    int height_;\n};\n\nint main()\n{\n    Rectangle rect(4, 5);\n    int result = rect.area();\n    std::cout << result << '\\n';\n    return 0;\n}",
       "steps": [
         {
-          "line": 14,
+          "line": 15,
           "caption": "Construct the object rect",
           "detail": "Rectangle rect(4, 5) creates one object containing two int fields. The constructor stores 4 in width_ and 5 in height_.",
           "cells": [
@@ -1498,7 +1498,7 @@
           ]
         },
         {
-          "line": 6,
+          "line": 7,
           "caption": "Execute rect.area()",
           "detail": "area() is a const member function: it can read width_ and height_ but cannot modify the object. It multiplies 4 * 5.",
           "cells": [
@@ -1521,7 +1521,7 @@
           ]
         },
         {
-          "line": 15,
+          "line": 16,
           "caption": "Store the return value in result",
           "detail": "The value 20 is copied into the local variable result.",
           "cells": [
@@ -1552,9 +1552,9 @@
           ]
         },
         {
-          "line": 16,
+          "line": 17,
           "caption": "Print result",
-          "detail": "std::cout prints 20. When main returns, result and then rect are destroyed automatically.",
+          "detail": "std::cout prints 20. result and rect are still alive; leaving main will destroy them in reverse order of construction.",
           "cells": [
             {
               "name": "width_",
@@ -1582,6 +1582,38 @@
             }
           ],
           "output": "20\n"
+        },
+        {
+          "line": 19,
+          "caption": "Leave scope: destroy locals and run ~Rectangle()",
+          "detail": "Local variables are destroyed in reverse order of construction. result is destroyed first, then rect's destructor runs and prints 'Rectangle destroyed'. The object's fields cease to exist after the destructor finishes.",
+          "cells": [
+            {
+              "name": "width_",
+              "type": "int",
+              "value": "4",
+              "address": "0x7ffd5000",
+              "state": "freed",
+              "group": "Object rect (destroyed)"
+            },
+            {
+              "name": "height_",
+              "type": "int",
+              "value": "5",
+              "address": "0x7ffd5004",
+              "state": "freed",
+              "group": "Object rect (destroyed)"
+            },
+            {
+              "name": "result",
+              "type": "int",
+              "value": "20",
+              "address": "0x7ffd5008",
+              "state": "freed",
+              "group": "Local variables (destroyed)"
+            }
+          ],
+          "output": "20\nRectangle destroyed\n"
         }
       ]
     },

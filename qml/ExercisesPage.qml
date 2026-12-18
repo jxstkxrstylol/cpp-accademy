@@ -21,7 +21,7 @@ Item {
 
     property bool submitted: false
     property int selectedOption: -1
-    property bool hintsRevealed: false
+    property int hintsRevealed: 0
     property bool solutionRevealed: false
     property bool runningTests: false
     property var stats: ({ attempts: 0, mistakes: 0, completed: false, accuracy: 0 })
@@ -29,6 +29,7 @@ Item {
     readonly property var currentExercise: (filteredItems.length > 0 && selectedIndex >= 0 && selectedIndex < filteredItems.length)
                                            ? filteredItems[selectedIndex] : ({})
     readonly property bool isCode: currentExercise && currentExercise.id !== undefined && currentExercise.type === "code"
+    readonly property int hintCount: currentExercise && currentExercise.hints ? currentExercise.hints.length : 0
 
     function typeForIndex(i) {
         if (i === 1) return "mcq"
@@ -135,7 +136,7 @@ Item {
     function loadSelection() {
         submitted = false
         selectedOption = -1
-        hintsRevealed = false
+        hintsRevealed = 0
         solutionRevealed = false
         var ex = root.currentExercise
         if (!ex || ex.id === undefined) {
@@ -204,6 +205,17 @@ Item {
             return
         codeEditor.text = ex.starter || ""
         root.drafts[ex.id] = codeEditor.text
+    }
+
+    function showNextHint() {
+        if (root.hintsRevealed < root.hintCount)
+            root.hintsRevealed += 1
+    }
+
+    function visibleHints() {
+        var list = root.currentExercise && root.currentExercise.hints ? root.currentExercise.hints : []
+        var shown = Math.max(0, Math.min(root.hintsRevealed, list.length))
+        return list.slice(0, shown)
     }
 
     function visibleResults() {
@@ -984,17 +996,31 @@ Item {
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                 }
+                                Badge {
+                                    visible: root.hintsRevealed > 0
+                                    text: root.hintsRevealed + " of " + root.hintCount
+                                    tone: Theme.warning
+                                }
                                 Item { Layout.fillWidth: true }
                                 AppButton {
                                     small: true
                                     variant: "ghost"
-                                    text: root.hintsRevealed ? "Hide hints" : "Show hints (" + ((root.currentExercise.hints || []).length) + ")"
-                                    onClicked: root.hintsRevealed = !root.hintsRevealed
+                                    text: root.hintsRevealed === 0
+                                          ? "Show hint (1 of " + root.hintCount + ")"
+                                          : (root.hintsRevealed < root.hintCount
+                                             ? "Next hint (" + (root.hintsRevealed + 1) + " of " + root.hintCount + ")"
+                                             : "Hide hints")
+                                    onClicked: {
+                                        if (root.hintsRevealed >= root.hintCount)
+                                            root.hintsRevealed = 0
+                                        else
+                                            root.showNextHint()
+                                    }
                                 }
                             }
 
                             Repeater {
-                                model: root.hintsRevealed && root.currentExercise.hints !== undefined ? root.currentExercise.hints : []
+                                model: root.visibleHints()
                                 delegate: RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 8
