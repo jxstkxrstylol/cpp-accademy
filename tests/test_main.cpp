@@ -784,12 +784,22 @@ int main()
     {
         bool allPassed = true;
         CHECK_TRUE(startAndAwait(&compiler, &CompilerService::testsFinished,
-                                 [&] { compiler.runTests(QStringLiteral("int main() { return 0; }\\n"), {}); },
+                                 [&] { compiler.runTests(QStringLiteral("int main() { return 0; }\n"), {}); },
                                  [&](bool passed) { allPassed = passed; }, 5000));
         CHECK_TRUE(!allPassed);
         CHECK_TRUE(!compiler.busy());
         CHECK_TRUE(compiler.statusMessage().contains(QStringLiteral("No test cases")));
         CHECK_TRUE(compiler.diagnostics().contains(QStringLiteral("No test cases")));
+    }
+
+    {
+        QVariantList malformed{QVariantMap{{QStringLiteral("name"), QStringLiteral("missing expected output")}}};
+        bool allPassed = true;
+        CHECK_TRUE(startAndAwait(&compiler, &CompilerService::testsFinished,
+                                 [&] { compiler.runTests(QStringLiteral("int main() { return 0; }\n"), malformed); },
+                                 [&](bool passed) { allPassed = passed; }, 5000));
+        CHECK_TRUE(!allPassed);
+        CHECK_TRUE(compiler.statusMessage().contains(QStringLiteral("Invalid test case 1")));
     }
 
     if (!compiler.sandboxAvailable()) {
