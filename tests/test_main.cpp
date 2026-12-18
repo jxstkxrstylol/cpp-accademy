@@ -781,6 +781,17 @@ int main()
     CHECK_TRUE(compileCode(compiler, QStringLiteral("   \n"), success));
     CHECK_TRUE(!success);
 
+    {
+        bool allPassed = true;
+        CHECK_TRUE(startAndAwait(&compiler, &CompilerService::testsFinished,
+                                 [&] { compiler.runTests(QStringLiteral("int main() { return 0; }\\n"), {}); },
+                                 [&](bool passed) { allPassed = passed; }, 5000));
+        CHECK_TRUE(!allPassed);
+        CHECK_TRUE(!compiler.busy());
+        CHECK_TRUE(compiler.statusMessage().contains(QStringLiteral("No test cases")));
+        CHECK_TRUE(compiler.diagnostics().contains(QStringLiteral("No test cases")));
+    }
+
     if (!compiler.sandboxAvailable()) {
         std::fprintf(stderr, "SKIP execution tests: sandbox unavailable (%s)\n",
                      qPrintable(compiler.sandboxBackend()));
