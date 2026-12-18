@@ -112,35 +112,58 @@ bool CompilerService::detectSandbox()
 {
     m_bwrapPath = QStandardPaths::findExecutable(QStringLiteral("bwrap"));
     m_prlimitPath = QStandardPaths::findExecutable(QStringLiteral("prlimit"));
-    m_sandboxAvailable = false;
-    m_sandboxBackend = QStringLiteral("none");
+    if (!m_prlimitPath.isEmpty()) {
+        const QString canonicalPath = QFileInfo(m_prlimitPath).canonicalFilePath();
+        if (!canonicalPath.isEmpty())
+            m_prlimitPath = canonicalPath;
+    }
 
-    if (m_bwrapPath.isEmpty()) {
-        m_sandboxBackend = QStringLiteral("unavailable");
+    m_sandboxAvailable = false;
+    m_sandboxBackend = QStringLiteral("unavailable");
+
+    QStringList missingTools;
+    if (m_bwrapPath.isEmpty())
+        missingTools.append(QStringLiteral("bubblewrap"));
+    if (m_prlimitPath.isEmpty())
+        missingTools.append(QStringLiteral("prlimit"));
+    if (!missingTools.isEmpty()) {
+        m_sandboxBackend = QStringLiteral("unavailable (%1 required)").arg(missingTools.join(QStringLiteral(" and ")));
         return false;
     }
 
-    const QString truePath = QStandardPaths::findExecutable(QStringLiteral("true"));
+    QString truePath = QStandardPaths::findExecutable(QStringLiteral("true"));
+    if (!truePath.isEmpty()) {
+        const QString canonicalPath = QFileInfo(truePath).canonicalFilePath();
+        if (!canonicalPath.isEmpty())
+            truePath = canonicalPath;
+    }
     if (truePath.isEmpty()) {
-        m_sandboxBackend = QStringLiteral("unavailable");
+        m_sandboxBackend = QStringLiteral("unavailable (true utility not found)");
         return false;
     }
 
     for (int attempt = 0; attempt < 2; ++attempt) {
         QProcess probe;
-        probe.start(m_bwrapPath,
-                    {QStringLiteral("--die-with-parent"), QStringLiteral("--new-session"),
-                     QStringLiteral("--unshare-all"), QStringLiteral("--cap-drop"), QStringLiteral("ALL"),
-                     QStringLiteral("--ro-bind"), QStringLiteral("/usr"), QStringLiteral("/usr"),
-                     QStringLiteral("--ro-bind-try"), QStringLiteral("/lib"), QStringLiteral("/lib"),
-                     QStringLiteral("--ro-bind-try"), QStringLiteral("/lib64"), QStringLiteral("/lib64"),
-                     QStringLiteral("--ro-bind-try"), QStringLiteral("/etc/ld.so.cache"), QStringLiteral("/etc/ld.so.cache"),
-                     QStringLiteral("--tmpfs"), QStringLiteral("/tmp"),
-                     QStringLiteral("--proc"), QStringLiteral("/proc"),
-                     QStringLiteral("--dev"), QStringLiteral("/dev"),
-                     QStringLiteral("--clearenv"), QStringLiteral("--setenv"), QStringLiteral("PATH"),
-                     QStringLiteral("/usr/bin:/bin"),
-                     QStringLiteral("--"), truePath});
+        QStringList args = {
+            QStringLiteral("--die-with-parent"), QStringLiteral("--new-session"),
+            QStringLiteral("--unshare-all"), QStringLiteral("--cap-drop"), QStringLiteral("ALL"),
+            QStringLiteral("--ro-bind"), QStringLiteral("/usr"), QStringLiteral("/usr"),
+            QStringLiteral("--ro-bind-try"), QStringLiteral("/lib"), QStringLiteral("/lib"),
+            QStringLiteral("--ro-bind-try"), QStringLiteral("/lib64"), QStringLiteral("/lib64"),
+            QStringLiteral("--ro-bind-try"), QStringLiteral("/etc/ld.so.cache"), QStringLiteral("/etc/ld.so.cache"),
+            QStringLiteral("--tmpfs"), QStringLiteral("/tmp"),
+            QStringLiteral("--proc"), QStringLiteral("/proc"),
+            QStringLiteral("--dev"), QStringLiteral("/dev"),
+            QStringLiteral("--dir"), QStringLiteral("/sandbox-tools"),
+            QStringLiteral("--ro-bind"), m_prlimitPath, QStringLiteral("/sandbox-tools/prlimit"),
+            QStringLiteral("--clearenv"), QStringLiteral("--setenv"), QStringLiteral("PATH"),
+            QStringLiteral("/usr/bin:/bin"),
+            QStringLiteral("--"), QStringLiteral("/sandbox-tools/prlimit"),
+            QStringLiteral("--as=268435456"), QStringLiteral("--cpu=5"),
+            QStringLiteral("--nproc=64"), QStringLiteral("--stack=16777216"),
+            QStringLiteral("--"), truePath
+        };
+        probe.start(m_bwrapPath, args);
         if (!probe.waitForFinished(4000)) {
             probe.kill();
             probe.waitForFinished(500);
@@ -148,12 +171,12 @@ bool CompilerService::detectSandbox()
         }
         if (probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
             m_sandboxAvailable = true;
-            m_sandboxBackend = QStringLiteral("bubblewrap");
+            m_sandboxBackend = QStringLiteral("bubblewrap + prlimit");
             return true;
         }
     }
 
-    m_sandboxBackend = QStringLiteral("bubblewrap (namespace probe failed)");
+    m_sandboxBackend = QStringLiteral("bubblewrap + prlimit (namespace or limit probe failed)");
     return false;
 }
 
@@ -330,12 +353,29 @@ void CompilerService::startJob(Mode mode, const QString &code, const QString &st
         failImmediately(mode, QStringLiteral("The selected compiler does not support the verified C++23 feature set. Select a C++23-capable compiler."));
         return;
     }
-    if (mode != Mode::CompileOnly && !m_sandboxAvailable) {
-        failImmediately(mode, QStringLiteral("Sandbox unavailable: execution is disabled because bubblewrap could not create an isolated namespace."));
-        return;
-    }
     if (code.trimmed().isEmpty()) {
         failImmediately(mode, QStringLiteral("Nothing to compile: the editor is empty."), true);
+        return;
+    }
+    if (mode == Mode::Tests) {
+        if (tests.isEmpty()) {
+            failImmediately(mode, QStringLiteral("No test cases were provided."), true);
+            return;
+        }
+        for (qsizetype index = 0; index < tests.size(); ++index) {
+            const QVariantMap testCase = tests.at(index).toMap();
+            if (testCase.isEmpty() || !testCase.contains(QStringLiteral("expected"))
+                || !testCase.value(QStringLiteral("expected")).isValid()
+                || testCase.value(QStringLiteral("expected")).isNull()) {
+                failImmediately(mode,
+                                QStringLiteral("Invalid test case %1: expected output is missing.").arg(index + 1),
+                                true);
+                return;
+            }
+        }
+    }
+    if (mode != Mode::CompileOnly && !m_sandboxAvailable) {
+        failImmediately(mode, QStringLiteral("Sandbox unavailable: execution requires bubblewrap, prlimit, and a successful isolation probe."));
         return;
     }
 
@@ -414,19 +454,19 @@ QStringList CompilerService::buildSandboxArgs(const QString &workDir) const
          << QStringLiteral("--tmpfs") << QStringLiteral("/tmp")
          << QStringLiteral("--proc") << QStringLiteral("/proc")
          << QStringLiteral("--dev") << QStringLiteral("/dev")
+         << QStringLiteral("--dir") << QStringLiteral("/sandbox-tools")
+         << QStringLiteral("--ro-bind") << m_prlimitPath << QStringLiteral("/sandbox-tools/prlimit")
          << QStringLiteral("--bind") << workDir << QStringLiteral("/work")
          << QStringLiteral("--chdir") << QStringLiteral("/work")
          << QStringLiteral("--clearenv")
          << QStringLiteral("--setenv") << QStringLiteral("PATH") << QStringLiteral("/usr/bin:/bin")
          << QStringLiteral("--setenv") << QStringLiteral("HOME") << QStringLiteral("/tmp")
          << QStringLiteral("--setenv") << QStringLiteral("LANG") << QStringLiteral("C.UTF-8")
-         << QStringLiteral("--");
-    if (!m_prlimitPath.isEmpty() && m_prlimitPath == QStringLiteral("/usr/bin/prlimit")) {
-        args << QStringLiteral("/usr/bin/prlimit") << QStringLiteral("--as=268435456")
-             << QStringLiteral("--cpu=5") << QStringLiteral("--nproc=64")
-             << QStringLiteral("--stack=16777216") << QStringLiteral("--");
-    }
-    args << QStringLiteral("/work/program");
+         << QStringLiteral("--")
+         << QStringLiteral("/sandbox-tools/prlimit") << QStringLiteral("--as=268435456")
+         << QStringLiteral("--cpu=5") << QStringLiteral("--nproc=64")
+         << QStringLiteral("--stack=16777216") << QStringLiteral("--")
+         << QStringLiteral("/work/program");
     return args;
 }
 
