@@ -387,7 +387,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Compilers are detected from g++, clang++ and c++ on PATH. C++23 support is verified by compiling a small probe that uses std::expected, std::byteswap, std::to_underlying and if consteval. Programs only execute inside a bubblewrap sandbox with read-only system paths, resource limits and no network; if the sandbox is unavailable, Run and tests are disabled and only compilation works."
+                        text: "Compilers are detected from g++, clang++ and c++ on PATH. C++23 support is verified with a small feature probe. Programs run only when bubblewrap can isolate them and prlimit can apply memory, CPU-time, process-count and stack limits. The sandbox exposes read-only system paths and no network access. If either tool is missing or the isolation check fails, Run and tests stay disabled; compilation remains available."
                         color: Theme.textMuted
                         font.family: Theme.sans
                         font.pixelSize: 12
@@ -438,7 +438,7 @@ Item {
                     Text {
                         visible: Compiler.ready && !Compiler.sandboxAvailable
                         Layout.fillWidth: true
-                        text: "Without a working bubblewrap sandbox, programs cannot be executed from the Playground or graded in coding exercises. Compile-only checks still work."
+                        text: "Without a working bubblewrap + prlimit sandbox, programs cannot be run from the Playground or graded in coding exercises. Compile-only checks remain available."
                         color: Theme.danger
                         font.family: Theme.sans
                         font.pixelSize: 12
