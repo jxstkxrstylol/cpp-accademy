@@ -13,7 +13,7 @@ No network access, no telemetry, no external services.
 - **Exercises** — 28 exercises across 7 stages, ordered easy to hard within each stage: multiple choice, predict-output, find-the-bug and 7 coding tasks with starter code, hidden/visible test cases, progressive hints, per-test diagnostics and solutions that unlock after two failed attempts. Filter by stage, type and solved status.
 - **Projects** — 13 progressively harder guided builds ordered Beginner to Advanced, with requirements, constraints, acceptance criteria, hints, starter code and related lessons, from a guessing game and array visualizer to a freestanding kernel hello.
 - **Progress** — dashboard with current learning stage, stage progress and recent activity; 12-week activity heatmap; lesson/check/exercise/project tracking in SQLite; JSON export/import, SQLite `VACUUM INTO` backup, data-folder shortcut and reset.
-- **Settings** — accent colour, editor font size, animation speed, reduced motion, compiler rescanner/selector and progress-data controls.
+- **Settings** — accent colour, editor font size, animation speed, reduced motion, compiler detection and selection, and progress-data controls.
 - **Compiler reporting** — detects `g++`, `clang++` and `c++` on `PATH`, reports versions, and verifies C++23 support by compiling a probe that uses `std::expected`, `std::byteswap`, `std::to_underlying` and `if consteval`.
 
 ## Requirements
@@ -74,11 +74,11 @@ Programs are compiled with `-std=c++23` and run only inside `bubblewrap`:
 
 - read-only `/usr`, `/lib`, `/lib64`, and `ld.so.cache`; private `/tmp`, `/proc`, `/dev`; no network (`--unshare-all --cap-drop ALL`)
 - only the job's temporary build directory is bind-mounted (`/work`)
-- `prlimit` caps address space, CPU time, process count and stack size
+- `prlimit` caps address space (256 MiB), CPU time (5 seconds), process count (64) and stack size (16 MiB)
 - stdout/stderr are capped (further output kills the job); compile, run and per-test timeouts are enforced
 - cancellation kills the running process and cleans up the temporary directory
 
-At startup a probe checks that bubblewrap can create the namespace on this machine. If the sandbox is unavailable (for example inside a restricted container), Run and exercise test execution are disabled and the UI says why; compile-only still works. The selected compiler is separately checked for the C++23 feature probe.
+At startup, a probe checks that bubblewrap can create the namespace and that `prlimit` can apply the configured limits. Execution is enabled only when both tools are available and the full probe succeeds. If either tool is missing or the environment blocks namespace creation (for example, inside a restricted container), Run and exercise test execution are disabled; compile-only checks remain available. The selected compiler is separately checked for the C++23 feature probe.
 
 ## Data storage
 
@@ -123,7 +123,7 @@ scripts/                build.sh, run.sh
 - Execution sandboxing is Linux-specific (bubblewrap + prlimit).
 - Only compilers that pass the C++23 probe can compile or run code.
 - Progress is local to this machine and user account; there is no sync or multi-user support.
-- Qt 6.4 is the minimum and tested version.
+- Qt 6.4 or newer is required.
 
 ## License
 
